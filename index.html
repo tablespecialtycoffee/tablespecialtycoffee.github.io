@@ -176,10 +176,11 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     document.getElementById('date').textContent = p.weekday + ', ' + p.day + ' ' + p.month + ' ' + p.year;
 
     // Jadwal operasional (sama dengan aplikasi stok): Senin–Sabtu tutup 22:00, opname 21:00; Minggu tutup 21:00, opname penuh 19:00.
-    var tutup = minggu ? 21 : 22, opname = minggu ? 19 : 21, now = jam * 60 + menit;
-    var buka = now < tutup * 60;
+    // Jam operasional (sementara): Senin-Sabtu 07.00-22.00, Minggu 07.00-21.00.
+    var JAM_BUKA = 7, tutup = minggu ? 21 : 22, opname = minggu ? 19 : 21, now = jam * 60 + menit;
+    var buka = now >= JAM_BUKA * 60 && now < tutup * 60;
     var sisaOp = opname * 60 - now;
-    var st = '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Tutup pukul ' + tutup + ':00' : 'Sudah tutup') + '</span>' +
+    var st = '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Buka sampai ' + tutup + '.00' : now < JAM_BUKA * 60 ? 'Buka pukul 07.00' : 'Tutup, buka lagi 07.00') + '</span>' +
       '<span class="pill"><i></i>' + (sisaOp > 0 ? (minggu ? 'Opname penuh ' : 'Opname harian ') + opname + ':00' + (sisaOp <= 120 ? ' · ' + (sisaOp >= 60 ? Math.floor(sisaOp / 60) + ' jam ' : '') + (sisaOp % 60) + ' mnt lagi' : '') : 'Opname hari ini sudah lewat') + '</span>';
     document.getElementById('status').innerHTML = st;
 
