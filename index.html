@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#2F6B4F">
+<meta name="theme-color" content="#302C2B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Table Coffee">
 <meta name="description" content="Pintu masuk semua aplikasi operasional Table Coffee: stok, keuangan, absen.">
@@ -17,31 +17,40 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#EEF1EA; --sheet:#F8FAF6; --ink:#1C2620; --soft:#5E6B62; --line:#CBD3CA;
-  --bean:#2F6B4F; --bean-ink:#fff; --roast:#6B4A34; --crema:#C08A1E; --due:#B3362B;
-  --t-stok:#2F6B4F; --t-keu:#6B4A34; --t-absen:#3C5A86; --t-kas:#9A6A12; --t-bon:#B3362B; --t-lap:#4E5D8A;
+  --paper:#F9F5ED; --sheet:#FFFDF8; --ink:#302C2B; --soft:#6B6460; --line:#E2D9CA;
+  --bean:#302C2B; --bean-ink:#F9F5ED; --due:#B3362B;
+  --hero:#302C2B; --hero-2:#3F3937; --hero-ink:#F9F5ED;
+  --tile-a:#302C2B; --tile-a-ink:#F9F5ED; --tile-b:#FFFDF8; --tile-b-ink:#302C2B; --tile-b-line:#E2D9CA;
+  --chip:#302C2B; --chip-ink:#F9F5ED;
+  --t-stok:var(--chip); --t-keu:var(--chip); --t-absen:var(--chip); --t-kas:var(--chip); --t-bon:var(--chip); --t-lap:var(--chip);
   --display:'Bricolage Grotesque','Segoe UI',sans-serif; --text:'Instrument Sans','Segoe UI',sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#111813; --sheet:#1A231D; --ink:#E4EBE4; --soft:#9AA89E; --line:#2C3830;
-  --bean:#7DC49F; --bean-ink:#10221A; --roast:#C99A78; --crema:#E7B95A; --due:#F07B6E;
-  --t-stok:#3E8A66; --t-keu:#8A6448; --t-absen:#5375A8; --t-kas:#B08024; --t-bon:#C2493E; --t-lap:#6372A3;}}
+  --paper:#262221; --sheet:#302C2B; --ink:#F9F5ED; --soft:#BDB4A9; --line:#4A4442;
+  --bean:#F9F5ED; --bean-ink:#302C2B; --due:#F08A7E;
+  --hero:#302C2B; --hero-2:#3F3937; --hero-ink:#F9F5ED;
+  --tile-a:#3A3533; --tile-a-ink:#F9F5ED; --tile-b:#F9F5ED; --tile-b-ink:#302C2B; --tile-b-line:#F9F5ED;
+  --chip:#F9F5ED; --chip-ink:#302C2B;}}
 :root[data-theme="dark"]{
-  --paper:#111813; --sheet:#1A231D; --ink:#E4EBE4; --soft:#9AA89E; --line:#2C3830;
-  --bean:#7DC49F; --bean-ink:#10221A; --roast:#C99A78; --crema:#E7B95A; --due:#F07B6E;
-  --t-stok:#3E8A66; --t-keu:#8A6448; --t-absen:#5375A8; --t-kas:#B08024; --t-bon:#C2493E; --t-lap:#6372A3;}
+  --paper:#262221; --sheet:#302C2B; --ink:#F9F5ED; --soft:#BDB4A9; --line:#4A4442;
+  --bean:#F9F5ED; --bean-ink:#302C2B; --due:#F08A7E;
+  --hero:#302C2B; --hero-2:#3F3937; --hero-ink:#F9F5ED;
+  --tile-a:#3A3533; --tile-a-ink:#F9F5ED; --tile-b:#F9F5ED; --tile-b-ink:#302C2B; --tile-b-line:#F9F5ED;
+  --chip:#F9F5ED; --chip-ink:#302C2B;}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:inherit;text-decoration:none}
+::selection{background:var(--bean);color:var(--bean-ink)}
+.clock,.pill{font-variant-numeric:tabular-nums}
 :focus-visible{outline:3px solid var(--bean);outline-offset:3px;border-radius:14px}
 .wrap{max-width:880px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
 
 /* Kepala */
-.hero{position:relative;overflow:hidden;border-radius:26px;padding:26px 22px 24px;color:#F5EFE6;
-  background:radial-gradient(120% 140% at 100% 0%,#3B7D5C 0%,#24503C 45%,#1A3328 100%)}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:26px 22px 24px;color:var(--hero-ink);
+  background:radial-gradient(120% 140% at 100% 0%,var(--hero-2) 0%,var(--hero) 55%);border:1px solid var(--line)}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;
-  background:radial-gradient(circle,rgba(231,185,90,.35),transparent 70%)}
+  background:radial-gradient(circle,rgba(249,245,237,.10),transparent 70%)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--display);letter-spacing:-.02em}
 .brand svg{width:34px;height:34px}
@@ -50,30 +59,35 @@ a{color:inherit;text-decoration:none}
 .date{position:relative;z-index:1;opacity:.85;font-size:15px}
 .status{position:relative;z-index:1;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
 .pill{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.13);display:inline-flex;gap:6px;align-items:center}
-.pill i{width:8px;height:8px;border-radius:50%;background:#E7B95A;display:inline-block}
+.pill i{width:8px;height:8px;border-radius:50%;background:#D9B48F;display:inline-block}
 
 /* Aplikasi utama */
 h2{font:700 13px/1 var(--text);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin:30px 4px 12px}
 .apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.app{position:relative;border-radius:22px;padding:18px;min-height:150px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;
+.app{position:relative;border-radius:22px;padding:18px 18px 20px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;
   box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px -14px rgba(0,0,0,.45);transition:transform .15s ease,box-shadow .15s ease}
-.app:hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
+.app:hover,.app:focus-visible{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
 .app:active{transform:scale(.98)}
 .app .ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center}
 .app .ic svg{width:26px;height:26px}
-.app b{display:block;font:800 21px/1.1 var(--display);letter-spacing:-.02em;margin-top:14px}
-.app span{display:block;font-size:13.5px;opacity:.88;margin-top:4px}
+.app b{display:block;font:800 21px/1.1 var(--display);letter-spacing:-.02em}
+.app span{display:block;font-size:13.5px;margin-top:4px}
 .app .go{position:absolute;right:16px;top:18px;opacity:.7}
-.stok{background:linear-gradient(150deg,var(--t-stok),#1E4634)}
-.keu{background:linear-gradient(150deg,var(--t-keu),#46301F)}
+.stok{background:var(--tile-a);color:var(--tile-a-ink)}
+.keu{background:var(--tile-b);color:var(--tile-b-ink);border:1px solid var(--tile-b-line)}
+.keu .ic{background:color-mix(in srgb,var(--tile-b-ink) 10%,transparent)}
 
 /* Pintasan */
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .q{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:14px 6px 12px;border-radius:18px;
   background:var(--sheet);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.2;transition:transform .15s ease}
-.q:hover{transform:translateY(-2px)}
+.q{position:relative}
+.q:hover,.q:focus-visible{transform:translateY(-2px);border-color:var(--soft)}
+.q .lock{position:absolute;top:8px;right:8px;width:14px;height:14px;color:var(--soft)}
+.q .lock svg{width:14px;height:14px;fill:currentColor}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .q:active{transform:scale(.96)}
-.q .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff}
+.q .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--chip-ink)}
 .q .ic svg{width:22px;height:22px}
 
 /* Info */
@@ -101,7 +115,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   <header class="hero">
     <div class="top">
       <div class="brand">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#F5EFE6"/><path d="M13 20h18v7a9 9 0 0 1-18 0z" fill="#24503C"/><path d="M31 22h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#24503C" stroke-width="3"/><path d="M18 11c0 3 3 3 3 6M24 11c0 3 3 3 3 6" stroke="#C08A1E" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#F9F5ED"/><path d="M13 20h18v7a9 9 0 0 1-18 0z" fill="#302C2B"/><path d="M31 22h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#302C2B" stroke-width="3"/><path d="M18 11c0 3 3 3 3 6M24 11c0 3 3 3 3 6" stroke="#8A7F77" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
         Table Coffee
       </div>
       <div class="clock" id="clock">--:-- WIB</div>
@@ -128,11 +142,11 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   <h2>Pintasan</h2>
   <nav class="quick" aria-label="Pintasan">
     <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#absen"><span class="ic" style="background:var(--t-absen)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Absen</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#kasharian"><span class="ic" style="background:var(--t-kas)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 4h12"/></svg></span>Kas harian</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#bon"><span class="ic" style="background:var(--t-bon)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Bon</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#omset"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18 9.5 12l4 3.5L20 8"/><path d="M15 8h5v5"/></svg></span>Omset</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#gaji"><span class="ic" style="background:var(--t-keu)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 6v6M14 9h6"/></svg></span>Gaji</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#laporan"><span class="ic" style="background:var(--t-lap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>Laporan</a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#kasharian"><span class="ic" style="background:var(--t-kas)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 4h12"/></svg></span>Kas harian<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#bon"><span class="ic" style="background:var(--t-bon)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Bon<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#omset"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18 9.5 12l4 3.5L20 8"/><path d="M15 8h5v5"/></svg></span>Omset<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#gaji"><span class="ic" style="background:var(--t-keu)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 6v6M14 9h6"/></svg></span>Gaji<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#laporan"><span class="ic" style="background:var(--t-lap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>Laporan<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
   </nav>
 
   <h2>Hari ini</h2>
@@ -156,14 +170,14 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     var p = parts(), jam = Number(p.hour) % 24, menit = Number(p.minute);
     var minggu = /minggu/i.test(p.weekday);
     document.getElementById('clock').textContent = p.hour + ':' + p.minute + ' WIB';
-    document.getElementById('hello').textContent = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+    document.getElementById('hello').textContent = jam < 4 ? 'Selamat malam' : jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
     document.getElementById('date').textContent = p.weekday + ', ' + p.day + ' ' + p.month + ' ' + p.year;
 
     // Jadwal operasional (sama dengan aplikasi stok): Senin–Sabtu tutup 22:00, opname 21:00; Minggu tutup 21:00, opname penuh 19:00.
     var tutup = minggu ? 21 : 22, opname = minggu ? 19 : 21, now = jam * 60 + menit;
     var buka = now < tutup * 60;
     var sisaOp = opname * 60 - now;
-    var st = '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Buka sampai ' + tutup + ':00' : 'Sudah tutup') + '</span>' +
+    var st = '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Tutup pukul ' + tutup + ':00' : 'Sudah tutup') + '</span>' +
       '<span class="pill"><i></i>' + (sisaOp > 0 ? (minggu ? 'Opname penuh ' : 'Opname harian ') + opname + ':00' + (sisaOp <= 120 ? ' · ' + (sisaOp >= 60 ? Math.floor(sisaOp / 60) + ' jam ' : '') + (sisaOp % 60) + ' mnt lagi' : '') : 'Opname hari ini sudah lewat') + '</span>';
     document.getElementById('status').innerHTML = st;
 
