@@ -10,8 +10,8 @@
 <meta name="description" content="Pintu masuk semua aplikasi operasional Table Coffee: stok, keuangan, absen.">
 <title>Table Coffee</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -53,7 +53,7 @@ a{color:inherit;text-decoration:none}
   background:radial-gradient(circle,rgba(249,245,237,.10),transparent 70%)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font:800 20px/1 var(--display);letter-spacing:-.02em}
-.brand svg{width:34px;height:34px}
+.brand .mk{width:44px}
 .clock{font:600 14px/1 var(--text);background:rgba(255,255,255,.12);padding:8px 12px;border-radius:999px;white-space:nowrap}
 .hello{position:relative;z-index:1;margin:26px 0 4px;font:800 clamp(28px,7vw,40px)/1.05 var(--display);letter-spacing:-.03em}
 .date{position:relative;z-index:1;opacity:.85;font-size:15px}
@@ -110,9 +110,9 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 [hidden]{display:none!important}
 .gate{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(32px,env(safe-area-inset-top)) 20px 28px}
 .gate-in{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
-.mark{width:76px;height:76px;filter:drop-shadow(0 10px 18px rgba(48,44,43,.22))}
-.mark rect{fill:var(--bean)} .mark .cup{fill:var(--bean-ink)} .mark .handle{stroke:var(--bean-ink)}
-.word{margin:18px 0 6px;font:800 40px/1 var(--display);letter-spacing:-.035em;text-align:center}
+.word{margin:0 0 10px;line-height:0}
+.logo{display:block;width:190px;aspect-ratio:757/635;background:var(--ink);-webkit-mask:url(logo.png) center/contain no-repeat;mask:url(logo.png) center/contain no-repeat}
+.mk{display:inline-block;width:40px;aspect-ratio:498/297;background:currentColor;-webkit-mask:url(logo-mark.png) center/contain no-repeat;mask:url(logo-mark.png) center/contain no-repeat}
 .lede{margin:0 0 28px;color:var(--soft);font-size:15px;text-align:center}
 .form{width:100%;display:flex;flex-direction:column;gap:12px}
 .fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
@@ -153,8 +153,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 <body>
 <main class="gate" id="gate" aria-labelledby="g-word">
   <div class="gate-in">
-    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#302C2B"/><path class="cup" d="M13 20h18v7a9 9 0 0 1-18 0z" fill="#F9F5ED"/><path class="handle" d="M31 22h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#F9F5ED" stroke-width="3"/><path d="M18 11c0 3 3 3 3 6M24 11c0 3 3 3 3 6" stroke="#B8AEA5" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
-    <h1 class="word" id="g-word">Table Coffee</h1>
+    <h1 class="word" id="g-word"><span class="logo" role="img" aria-label="Table Coffee"></span></h1>
     <p class="lede" id="g-lede">Masuk sekali. HP ini akan diingat.</p>
 
     <p class="note splash" id="g-wait">Memeriksa HP ini&hellip;</p>
@@ -180,7 +179,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
       <button class="link" id="g-back" type="button">Kembali</button>
     </form>
   </div>
-  <p class="gate-foot">Table Specialty Coffee &middot; Pontianak</p>
+  <p class="gate-foot" id="gate-toko">Table Coffee &middot; Pontianak</p>
 </main>
 
 <div class="wrap" id="home" hidden>
@@ -188,7 +187,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   <header class="hero">
     <div class="top">
       <div class="brand">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#F9F5ED"/><path d="M13 20h18v7a9 9 0 0 1-18 0z" fill="#302C2B"/><path d="M31 22h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#302C2B" stroke-width="3"/><path d="M18 11c0 3 3 3 3 6M24 11c0 3 3 3 3 6" stroke="#8A7F77" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <span class="mk" aria-hidden="true"></span>
         Table Coffee
       </div>
       <div class="who"><div class="clock" id="clock">--:-- WIB</div><button class="out" id="logout" type="button">Keluar</button></div>
@@ -241,13 +240,17 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     <button class="install" id="install">Pasang di layar utama HP</button>
   </section>
 
-  <footer>Table Specialty Coffee · Pontianak<br>Data tersimpan aman di Google; halaman ini hanya pintu masuk.</footer>
+  <footer><span id="foot-toko">Table Coffee · Pontianak</span><br>Data tersimpan aman di Google; halaman ini hanya pintu masuk.</footer>
 </div>
 
 <script>
 (function () {
   var TZ = 'Asia/Pontianak';
   var SAYA = { nama: '', pill: '' };   // diisi setelah masuk
+  // Nilai cadangan bila server belum terjangkau; yang dipakai datang dari getToko.
+  var TOKO = { nama: 'Table Coffee', kota: 'Pontianak', opname_penuh_hari: 0,
+    jam: [0, 1, 2, 3, 4, 5, 6].map(function (d) { return { buka: '07:00', tutup: d ? '22:00' : '21:00', opname: d ? '21:00' : '19:00', libur: false }; }) };
+  try { var tk = JSON.parse(localStorage.getItem('tc_toko') || 'null'); if (tk && tk.jam) TOKO = tk; } catch (e) {}
   function parts() {
     var f = new Intl.DateTimeFormat('id-ID', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
     var o = {}; f.formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; });
@@ -255,25 +258,28 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   }
   function render() {
     var p = parts(), jam = Number(p.hour) % 24, menit = Number(p.minute);
-    var minggu = /minggu/i.test(p.weekday);
+    var dow = new Date(Date.now() + 7 * 3600e3).getUTCDay(), j = TOKO.jam[dow] || TOKO.jam[1];
+    var penuh = dow === Number(TOKO.opname_penuh_hari);
+    var mnt = function (h) { var q = String(h).split(':'); return Number(q[0]) * 60 + Number(q[1]); };
+    var jamTeks = function (h) { return String(h).replace(':', '.'); };
     document.getElementById('clock').textContent = p.hour + ':' + p.minute + ' WIB';
     document.getElementById('hello').textContent = (jam < 4 ? 'Selamat malam' : jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam') + (SAYA.nama ? ', ' + SAYA.nama : '');
     document.getElementById('date').textContent = p.weekday + ', ' + p.day + ' ' + p.month + ' ' + p.year;
 
-    // Jadwal operasional (sama dengan aplikasi stok): Senin–Sabtu tutup 22:00, opname 21:00; Minggu tutup 21:00, opname penuh 19:00.
-    // Jam operasional (sementara): Senin-Sabtu 07.00-22.00, Minggu 07.00-21.00.
-    var JAM_BUKA = 7, tutup = minggu ? 21 : 22, opname = minggu ? 19 : 21, now = jam * 60 + menit;
-    var buka = now >= JAM_BUKA * 60 && now < tutup * 60;
-    var sisaOp = opname * 60 - now;
-    var st = '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Buka sampai ' + tutup + '.00' : now < JAM_BUKA * 60 ? 'Buka pukul 07.00' : 'Tutup, buka lagi 07.00') + '</span>' +
-      '<span class="pill"><i></i>' + (sisaOp > 0 ? (minggu ? 'Opname penuh ' : 'Opname harian ') + opname + ':00' + (sisaOp <= 120 ? ' · ' + (sisaOp >= 60 ? Math.floor(sisaOp / 60) + ' jam ' : '') + (sisaOp % 60) + ' mnt lagi' : '') : 'Opname hari ini sudah lewat') + '</span>';
+    // Jam toko dari aplikasi stok (Pengaturan > Toko & jam).
+    var now = jam * 60 + menit, buka0 = mnt(j.buka), tutup0 = mnt(j.tutup), opn = mnt(j.opname);
+    var buka = !j.libur && now >= buka0 && now < tutup0;
+    var sisaOp = opn - now, label = penuh ? 'Opname penuh ' : 'Opname harian ';
+    var st = j.libur ? '<span class="pill"><i style="background:#F07B6E"></i>Libur hari ini</span>' :
+      '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Buka sampai ' + jamTeks(j.tutup) : now < buka0 ? 'Buka pukul ' + jamTeks(j.buka) : 'Sudah tutup') + '</span>' +
+      '<span class="pill"><i></i>' + (sisaOp > 0 ? label + jamTeks(j.opname) + (sisaOp <= 120 ? ' · ' + (sisaOp >= 60 ? Math.floor(sisaOp / 60) + ' jam ' : '') + (sisaOp % 60) + ' mnt lagi' : '') : 'Opname hari ini sudah lewat') + '</span>';
     document.getElementById('status').innerHTML = SAYA.pill + st;
 
     var items = [
       { n: '1', t: 'Datang kerja', d: 'Absen masuk, lalu buka Tugas hari ini dan centang yang sudah dikerjakan.' },
       { n: '2', t: 'Barang datang', d: 'Aplikasi Stok › Barang Masuk, foto bonnya sekali saja.' },
-      { n: '3', t: (minggu ? 'Opname penuh ' : 'Opname harian ') + opname + ':00', d: 'Aplikasi Stok › Hitung Stok, semua lokasi.' },
-      { n: '4', t: 'Tutup toko ' + tutup + ':00', d: 'Hitung laci di Kas harian, lalu Absen keluar.' }
+      { n: '3', t: label + jamTeks(j.opname), d: 'Aplikasi Stok › Hitung Stok, semua lokasi.' },
+      { n: '4', t: 'Tutup toko ' + jamTeks(j.tutup), d: 'Hitung laci di Kas harian, lalu Absen keluar.' }
     ];
     document.getElementById('today').innerHTML = items.map(function (x) {
       return '<div class="row"><span class="dot">' + x.n + '</span><p>' + x.t + '<small>' + x.d + '</small></p></div>';
@@ -428,6 +434,12 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
       });
     });
   }
+  // jam & nama toko terbaru (tanpa masuk)
+  api('getToko').then(function (t) {
+    TOKO = t; try { localStorage.setItem('tc_toko', JSON.stringify(t)); } catch (e) {}
+    $('foot-toko').textContent = $('gate-toko').textContent = t.nama + (t.kota ? ' · ' + t.kota : '');
+    render();
+  }).catch(function () {});
   window.TC = { mulai: mulai };
   mulai();
 
