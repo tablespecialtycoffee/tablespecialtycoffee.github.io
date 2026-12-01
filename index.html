@@ -52,7 +52,7 @@ a{color:inherit;text-decoration:none}
 .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:200px;height:200px;border-radius:50%;
   background:radial-gradient(circle,rgba(249,245,237,.10),transparent 70%)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
-.brand{display:flex;align-items:center;gap:10px;font:800 20px/1 var(--display);letter-spacing:-.02em}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font:800 20px/1 var(--display);letter-spacing:-.02em}
 .brand svg{width:34px;height:34px}
 .clock{font:600 14px/1 var(--text);background:rgba(255,255,255,.12);padding:8px 12px;border-radius:999px;white-space:nowrap}
 .hello{position:relative;z-index:1;margin:26px 0 4px;font:800 clamp(28px,7vw,40px)/1.05 var(--display);letter-spacing:-.03em}
@@ -106,11 +106,84 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   .app{min-height:180px;padding:22px}
   .quick{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
 }
+/* Masuk */
+[hidden]{display:none!important}
+.gate{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(32px,env(safe-area-inset-top)) 20px 28px}
+.gate-in{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center}
+.mark{width:76px;height:76px;filter:drop-shadow(0 10px 18px rgba(48,44,43,.22))}
+.mark rect{fill:var(--bean)} .mark .cup{fill:var(--bean-ink)} .mark .handle{stroke:var(--bean-ink)}
+.word{margin:18px 0 6px;font:800 40px/1 var(--display);letter-spacing:-.035em;text-align:center}
+.lede{margin:0 0 28px;color:var(--soft);font-size:15px;text-align:center}
+.form{width:100%;display:flex;flex-direction:column;gap:12px}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.fld select,.fld input{width:100%;min-height:52px;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);
+  padding:0 14px;font:500 16px var(--text);caret-color:var(--bean);transition:border-color .15s ease,box-shadow .15s ease}
+.fld input.digits{letter-spacing:.4em;font-size:20px;font-variant-numeric:tabular-nums}
+.fld select:focus,.fld input:focus{outline:none;border-color:var(--bean);box-shadow:0 0 0 3px color-mix(in srgb,var(--bean) 22%,transparent)}
+.fld input::placeholder{color:var(--soft);letter-spacing:normal;font-size:15px}
+.btn{min-height:52px;border:0;border-radius:14px;background:var(--bean);color:var(--bean-ink);font:600 16px var(--text);cursor:pointer;margin-top:4px;transition:opacity .15s ease,transform .15s ease}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.55;cursor:progress}
+.link{background:none;border:0;color:var(--soft);font:600 14px var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px;align-self:center}
+.err{min-height:20px;margin:2px 0 0;color:var(--due);font-size:14px;text-align:center}
+.note{margin:0;font-size:14px;color:var(--soft);text-align:center}
+.gate-foot{margin-top:auto;padding-top:32px;color:var(--soft);font-size:13px;text-align:center}
+.splash{opacity:.0;animation:muncul .6s ease-out .25s forwards}
+@keyframes muncul{to{opacity:1}}
+
+/* Beranda pribadi */
+.who{display:flex;align-items:center;gap:6px}
+@media (max-width:380px){.who .clock{display:none}}
+.out{background:rgba(255,255,255,.12);color:inherit;border:0;border-radius:999px;padding:8px 12px;font:600 14px var(--text);cursor:pointer}
+.out:hover{background:rgba(255,255,255,.2)}
+.role{background:#F9F5ED;color:#302C2B}
+.role i{display:none}
+.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;background:var(--sheet);border:1px solid var(--line);border-radius:20px;padding:16px 18px;transition:transform .15s ease,border-color .15s ease}
+.tile:hover,.tile:focus-visible{transform:translateY(-2px);border-color:var(--soft)}
+.tile small{color:var(--soft);font-size:13px;font-weight:600}
+.tile b{font:700 19px/1.2 var(--display);letter-spacing:-.01em}
+.tile .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.tile .bar span{display:block;height:100%;width:0;background:var(--bean);transition:width .6s cubic-bezier(.16,1,.3,1)}
+.apps.solo{grid-template-columns:minmax(0,1fr)}
+.apps.solo .app{min-height:120px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="gate" id="gate" aria-labelledby="g-word">
+  <div class="gate-in">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#302C2B"/><path class="cup" d="M13 20h18v7a9 9 0 0 1-18 0z" fill="#F9F5ED"/><path class="handle" d="M31 22h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#F9F5ED" stroke-width="3"/><path d="M18 11c0 3 3 3 3 6M24 11c0 3 3 3 3 6" stroke="#B8AEA5" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    <h1 class="word" id="g-word">Table Coffee</h1>
+    <p class="lede" id="g-lede">Masuk sekali. HP ini akan diingat.</p>
+
+    <p class="note splash" id="g-wait">Memeriksa HP ini&hellip;</p>
+
+    <form class="form" id="f-pin" hidden novalidate>
+      <label class="fld">Nama
+        <select id="g-user" required><option value="">Memuat nama&hellip;</option></select>
+      </label>
+      <label class="fld">PIN
+        <input id="g-pin" class="digits" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="6 angka" required>
+      </label>
+      <button class="btn" id="g-go" type="submit">Masuk</button>
+      <p class="err" id="g-err" role="alert" aria-live="polite"></p>
+    </form>
+
+    <form class="form" id="f-code" hidden novalidate>
+      <p class="note">Kode 6 angka sudah dikirim ke <b id="g-mail"></b>. Cukup sekali di HP ini.</p>
+      <label class="fld">Kode dari email
+        <input id="g-code" class="digits" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 angka" required>
+      </label>
+      <button class="btn" id="g-verify" type="submit">Verifikasi</button>
+      <p class="err" id="g-cerr" role="alert" aria-live="polite"></p>
+      <button class="link" id="g-back" type="button">Kembali</button>
+    </form>
+  </div>
+  <p class="gate-foot">Table Specialty Coffee &middot; Pontianak</p>
+</main>
+
+<div class="wrap" id="home" hidden>
 
   <header class="hero">
     <div class="top">
@@ -118,21 +191,27 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
         <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#F9F5ED"/><path d="M13 20h18v7a9 9 0 0 1-18 0z" fill="#302C2B"/><path d="M31 22h3a4 4 0 0 1 0 8h-3" fill="none" stroke="#302C2B" stroke-width="3"/><path d="M18 11c0 3 3 3 3 6M24 11c0 3 3 3 3 6" stroke="#8A7F77" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
         Table Coffee
       </div>
-      <div class="clock" id="clock">--:-- WIB</div>
+      <div class="who"><div class="clock" id="clock">--:-- WIB</div><button class="out" id="logout" type="button">Keluar</button></div>
     </div>
     <div class="hello" id="hello">Selamat datang</div>
     <div class="date" id="date"></div>
     <div class="status" id="status"></div>
   </header>
 
+  <h2>Untuk Anda</h2>
+  <div class="mine">
+    <a class="tile" href="https://tablespecialtycoffee.github.io/stok/#hariini"><small>Tugas hari ini</small><b id="m-task">&ndash;</b><div class="bar"><span id="m-bar"></span></div></a>
+    <a class="tile" href="https://tablespecialtycoffee.github.io/stok/#jadwal"><small id="m-shift-l">Shift berikutnya</small><b id="m-shift">&ndash;</b></a>
+  </div>
+
   <h2>Aplikasi</h2>
-  <nav class="apps" aria-label="Aplikasi utama">
+  <nav class="apps" id="apps" aria-label="Aplikasi utama">
     <a class="app stok" href="https://tablespecialtycoffee.github.io/stok/">
       <svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></div>
-      <div><b>Stok</b><span>Opname, barang masuk, waste, reorder, foto bon</span></div>
+      <div><b>Stok</b><span id="stok-desc">Opname, barang masuk, waste, reorder, foto bon</span></div>
     </a>
-    <a class="app keu" href="https://tablespecialtycoffee.github.io/keuangan/#bon">
+    <a class="app keu" data-peran="mgr" href="https://tablespecialtycoffee.github.io/keuangan/#bon">
       <svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></div>
       <div><b>Keuangan</b><span>Bon &amp; hutang, omset, gaji, laporan</span></div>
@@ -140,19 +219,24 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   </nav>
 
   <h2>Pintasan</h2>
+  <!-- data-izin: perlu izin aplikasi stok; data-peran="mgr": hanya manager & owner -->
   <nav class="quick" aria-label="Pintasan">
     <a class="q" href="https://tablespecialtycoffee.github.io/stok/#hariini"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>Tugas</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/stok/#resep"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h11v5a5.5 5.5 0 0 1-11 0z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c0 1.5 1.5 1.5 1.5 3M11.5 3.5c0 1.5 1.5 1.5 1.5 3"/></svg></span>Resep</a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/stok/#jadwal"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Jadwal</a>
+    <a class="q" data-izin="hitung" href="https://tablespecialtycoffee.github.io/stok/#lokasi"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M7 5.5H5.5v15h13v-15H17M8.5 12h7M8.5 16h4"/></svg></span>Hitung stok</a>
+    <a class="q" data-izin="masuk" href="https://tablespecialtycoffee.github.io/stok/#masuk"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 8v7M9 12l3 3 3-3"/></svg></span>Barang masuk</a>
+    <a class="q" data-izin="produksi" href="https://tablespecialtycoffee.github.io/stok/#produksi"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v2a7 7 0 0 1-14 0z" transform="translate(0 1)"/><path d="M3 12h18M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg></span>Prep</a>
+    <a class="q" data-izin="resep" href="https://tablespecialtycoffee.github.io/stok/#resep"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h11v5a5.5 5.5 0 0 1-11 0z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c0 1.5 1.5 1.5 1.5 3M11.5 3.5c0 1.5 1.5 1.5 1.5 3"/></svg></span>Resep</a>
     <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#absen"><span class="ic" style="background:var(--t-absen)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>Absen</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#kasharian"><span class="ic" style="background:var(--t-kas)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 4h12"/></svg></span>Kas harian<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#bon"><span class="ic" style="background:var(--t-bon)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Bon<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#omset"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18 9.5 12l4 3.5L20 8"/><path d="M15 8h5v5"/></svg></span>Omset<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#gaji"><span class="ic" style="background:var(--t-keu)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 6v6M14 9h6"/></svg></span>Gaji<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#laporan"><span class="ic" style="background:var(--t-lap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>Laporan<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" data-peran="mgr" href="https://tablespecialtycoffee.github.io/keuangan/#kasharian"><span class="ic" style="background:var(--t-kas)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 4h12"/></svg></span>Kas harian<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" data-peran="mgr" href="https://tablespecialtycoffee.github.io/keuangan/#bon"><span class="ic" style="background:var(--t-bon)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Bon<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" data-peran="mgr" href="https://tablespecialtycoffee.github.io/keuangan/#omset"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18 9.5 12l4 3.5L20 8"/><path d="M15 8h5v5"/></svg></span>Omset<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" data-peran="mgr" href="https://tablespecialtycoffee.github.io/keuangan/#gaji"><span class="ic" style="background:var(--t-keu)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 6v6M14 9h6"/></svg></span>Gaji<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
+    <a class="q" data-peran="mgr" href="https://tablespecialtycoffee.github.io/keuangan/#laporan"><span class="ic" style="background:var(--t-lap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>Laporan<em class="lock" title="Perlu kata sandi pemilik/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="sr">perlu kata sandi</span></em></a>
   </nav>
 
-  <h2>Hari ini</h2>
-  <section class="card" aria-label="Jadwal hari ini">
+  <h2>Rutinitas harian</h2>
+  <section class="card" aria-label="Rutinitas harian">
     <div class="list" id="today"></div>
     <button class="install" id="install">Pasang di layar utama HP</button>
   </section>
@@ -163,6 +247,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 <script>
 (function () {
   var TZ = 'Asia/Pontianak';
+  var SAYA = { nama: '', pill: '' };   // diisi setelah masuk
   function parts() {
     var f = new Intl.DateTimeFormat('id-ID', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
     var o = {}; f.formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; });
@@ -172,7 +257,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     var p = parts(), jam = Number(p.hour) % 24, menit = Number(p.minute);
     var minggu = /minggu/i.test(p.weekday);
     document.getElementById('clock').textContent = p.hour + ':' + p.minute + ' WIB';
-    document.getElementById('hello').textContent = jam < 4 ? 'Selamat malam' : jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+    document.getElementById('hello').textContent = (jam < 4 ? 'Selamat malam' : jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam') + (SAYA.nama ? ', ' + SAYA.nama : '');
     document.getElementById('date').textContent = p.weekday + ', ' + p.day + ' ' + p.month + ' ' + p.year;
 
     // Jadwal operasional (sama dengan aplikasi stok): Senin–Sabtu tutup 22:00, opname 21:00; Minggu tutup 21:00, opname penuh 19:00.
@@ -182,7 +267,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     var sisaOp = opname * 60 - now;
     var st = '<span class="pill"><i style="background:' + (buka ? '#7DC49F' : '#F07B6E') + '"></i>' + (buka ? 'Buka sampai ' + tutup + '.00' : now < JAM_BUKA * 60 ? 'Buka pukul 07.00' : 'Tutup, buka lagi 07.00') + '</span>' +
       '<span class="pill"><i></i>' + (sisaOp > 0 ? (minggu ? 'Opname penuh ' : 'Opname harian ') + opname + ':00' + (sisaOp <= 120 ? ' · ' + (sisaOp >= 60 ? Math.floor(sisaOp / 60) + ' jam ' : '') + (sisaOp % 60) + ' mnt lagi' : '') : 'Opname hari ini sudah lewat') + '</span>';
-    document.getElementById('status').innerHTML = st;
+    document.getElementById('status').innerHTML = SAYA.pill + st;
 
     var items = [
       { n: '1', t: 'Datang kerja', d: 'Absen masuk, lalu buka Tugas hari ini dan centang yang sudah dikerjakan.' },
@@ -196,6 +281,155 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   }
   render();
   setInterval(render, 30000);
+
+  // ================= MASUK (akun aplikasi stok) =================
+  // Portal dan aplikasi stok satu alamat (github.io), jadi tanda HP & sesi di sini ikut dipakai aplikasi stok.
+  var API = window.TC_API || 'https://script.google.com/macros/s/AKfycbyDcfAm8ui9Q0sKEO9sqaptizPboK-Ctcga_zR-N7YoPtoHeZUHPJjAk9rUE6dsvBQh/exec';
+  var PERAN = { staff: 'Staf', manager: 'Manager', owner: 'Owner' };
+  var $ = function (id) { return document.getElementById(id); };
+  function sget(kind, k) { try { return window[kind + 'Storage'].getItem(k); } catch (e) { return null; } }
+  function sset(kind, k, v) { try { if (v == null) window[kind + 'Storage'].removeItem(k); else window[kind + 'Storage'].setItem(k, v); } catch (e) {} }
+  var deviceId = sget('local', 'tc_device');
+  if (!deviceId) { deviceId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sset('local', 'tc_device', deviceId); }
+  var S = { token: sget('session', 'tc_token'), user: null, ticket: null };
+
+  function api(action, data) {
+    var body = JSON.stringify({ action: action, payload: Object.assign({ token: S.token }, data || {}) });
+    return fetch(API, { method: 'POST', body: body, credentials: 'omit' })
+      .catch(function () { throw new Error('Koneksi gagal. Periksa internet lalu coba lagi.'); })
+      .then(function (res) { return res.json().catch(function () { throw new Error('Server tidak menjawab. Coba lagi sebentar.'); }); })
+      .then(function (res) {
+        if (res && res.ok) return res.data;
+        var e = new Error(res && res.error || 'Tidak ada jawaban dari server.'); e.code = res && res.code; e.extra = res && res.extra; throw e;
+      });
+  }
+
+  function tampil(view) {
+    $('gate').hidden = view === 'home'; $('home').hidden = view !== 'home';
+    $('g-wait').hidden = view !== 'wait'; $('f-pin').hidden = view !== 'pin'; $('f-code').hidden = view !== 'code';
+    document.title = view === 'home' ? 'Table Coffee' : 'Masuk · Table Coffee';
+  }
+
+  function bukaMasuk(pesan) {
+    tampil('pin');
+    $('g-err').textContent = pesan || '';
+    api('listLoginUsers').then(function (list) {
+      var last = sget('local', 'tc_last_user');
+      $('g-user').innerHTML = '<option value="">Pilih nama Anda</option>' + list.map(function (u) {
+        return '<option value="' + u.user_id.replace(/"/g, '') + '">' + u.name.replace(/[<&]/g, '') + '</option>';
+      }).join('');
+      if (last && list.some(function (u) { return u.user_id === last; })) { $('g-user').value = last; $('g-pin').focus(); }
+    }).catch(function (e) { $('g-err').textContent = e.message; });
+  }
+
+  function masukSelesai(d) {
+    if (d.trust) sset('local', 'tc_trust_' + d.user.user_id, d.trust);
+    if (d.token) { S.token = d.token; sset('session', 'tc_token', d.token); }
+    S.user = d.user;
+    bukaBeranda();
+  }
+
+  var tunggu = null;
+  function hitungMundur(det) {
+    var sampai = Date.now() + det * 1000, b = $('g-go');
+    clearInterval(tunggu);
+    tunggu = setInterval(function () {
+      var sisa = Math.ceil((sampai - Date.now()) / 1000);
+      if (sisa <= 0) { clearInterval(tunggu); b.disabled = false; b.textContent = 'Masuk'; $('g-err').textContent = ''; return; }
+      b.disabled = true; b.textContent = 'Tunggu ' + sisa + ' detik';
+    }, 500);
+  }
+
+  $('f-pin').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var uid = $('g-user').value, pin = $('g-pin').value.trim(), b = $('g-go');
+    if (!uid) { $('g-err').textContent = 'Pilih nama Anda dulu.'; $('g-user').focus(); return; }
+    if (!/^\d{6}$/.test(pin)) { $('g-err').textContent = 'PIN harus 6 angka.'; $('g-pin').focus(); return; }
+    b.disabled = true; b.textContent = 'Memeriksa\u2026'; $('g-err').textContent = '';
+    sset('local', 'tc_last_user', uid);
+    api('login', { user_id: uid, pin: pin, deviceId: deviceId, trust: sget('local', 'tc_trust_' + uid) }).then(function (d) {
+      $('g-pin').value = ''; b.disabled = false; b.textContent = 'Masuk';
+      if (d.needCode) {
+        S.ticket = d.ticket; $('g-mail').textContent = d.email; $('g-code').value = ''; $('g-cerr').textContent = '';
+        tampil('code'); $('g-code').focus(); return;
+      }
+      masukSelesai(d);
+    }).catch(function (err) {
+      $('g-pin').value = ''; b.disabled = false; b.textContent = 'Masuk';
+      $('g-err').textContent = err.message;
+      if (err.code === 'LOCKED' && err.extra) hitungMundur(err.extra.seconds);
+    });
+  });
+
+  $('f-code').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = $('g-code').value.trim(), b = $('g-verify');
+    if (!/^\d{6}$/.test(code)) { $('g-cerr').textContent = 'Kode harus 6 angka.'; $('g-code').focus(); return; }
+    b.disabled = true; b.textContent = 'Memeriksa\u2026'; $('g-cerr').textContent = '';
+    api('verifyCode', { ticket: S.ticket, code: code }).then(function (d) {
+      b.disabled = false; b.textContent = 'Verifikasi'; masukSelesai(d);
+    }).catch(function (err) {
+      b.disabled = false; b.textContent = 'Verifikasi'; $('g-code').value = '';
+      if (err.code === 'CODE_EXPIRED') { bukaMasuk(err.message); return; }
+      $('g-cerr').textContent = err.message;
+    });
+  });
+  $('g-back').addEventListener('click', function () { bukaMasuk(''); });
+
+  $('logout').addEventListener('click', function () {
+    var t = S.token, uid = sget('local', 'tc_last_user');
+    if (uid) sset('local', 'tc_trust_' + uid, null);   // Keluar = HP ini lupa; masuk lagi perlu PIN + kode email
+    sset('session', 'tc_token', null);
+    S.token = null; S.user = null;
+    if (t) api('logout', { token: t }).catch(function () {});
+    bukaMasuk('');
+  });
+
+  // ================= BERANDA SESUAI PERAN =================
+  function bukaBeranda() {
+    var u = S.user, mgr = u.role === 'manager' || u.role === 'owner', izin = u.izin || [];
+    var tim = u.role === 'staff' && u.kelompok ? u.kelompok.toUpperCase() : '';
+    tampil('home');
+    SAYA.nama = u.name.split(' ')[0];
+    SAYA.pill = '<span class="pill role">' + (tim || PERAN[u.role] || u.role) + '</span>';
+    render();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-peran="mgr"]'), function (el) { el.hidden = !mgr; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-izin]'), function (el) { el.hidden = izin.indexOf(el.getAttribute('data-izin')) < 0; });
+    $('apps').classList.toggle('solo', !mgr);
+    $('stok-desc').textContent = mgr ? 'Opname, barang masuk, waste, reorder, foto bon' : 'Tugas, jadwal, opname, barang masuk, waste';
+    $('m-task').textContent = '\u2013'; $('m-bar').style.width = '0';
+    api('getTodayTasks').then(function (d) {
+      $('m-task').textContent = d.total ? d.done + ' dari ' + d.total + ' selesai' : 'Tidak ada tugas';
+      $('m-bar').style.width = (d.total ? Math.round(d.done / d.total * 100) : 0) + '%';
+    }).catch(gagal);
+    api('getJadwal', { hari: 14 }).then(function (d) {
+      var j = d.jadwal.filter(function (x) { return x.user_id === u.user_id; })[0];
+      var hariIni = d.hari[0];
+      if (!j) { $('m-shift').textContent = 'Belum dijadwalkan'; return; }
+      var tgl = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j.tanggal + 'T00:00:00Z'));
+      $('m-shift-l').textContent = j.tanggal === hariIni ? 'Shift hari ini' : 'Shift berikutnya';
+      $('m-shift').textContent = (j.tanggal === hariIni ? '' : tgl + ' \u00b7 ') + j.mulai + '\u2013' + j.selesai;
+    }).catch(gagal);
+  }
+  // sesi berakhir di server (mis. dikeluarkan owner): kembali ke layar masuk
+  function gagal(e) { if (e.code === 'NEED_LOGIN' || e.code === 'AUTH') { sset('session', 'tc_token', null); mulai(); } }
+
+  function mulai() {
+    tampil('wait');
+    S.token = sget('session', 'tc_token');
+    var cek = S.token ? api('whoami').then(function (d) { S.user = d.user; bukaBeranda(); }) : Promise.reject();
+    cek.catch(function () {
+      S.token = null; sset('session', 'tc_token', null);
+      var uid = sget('local', 'tc_last_user'), trust = uid && sget('local', 'tc_trust_' + uid);
+      if (!trust) { bukaMasuk(''); return; }
+      api('resume', { user_id: uid, trust: trust }).then(masukSelesai).catch(function (e) {
+        if (e.code === 'NEED_LOGIN') sset('local', 'tc_trust_' + uid, null);
+        bukaMasuk(e.code === 'NEED_LOGIN' ? '' : e.message);
+      });
+    });
+  }
+  window.TC = { mulai: mulai };
+  mulai();
 
   // Tombol "Pasang di layar utama" (Android/Chrome). iPhone: Bagikan › Tambah ke Layar Utama.
   var tunda = null, btn = document.getElementById('install');
