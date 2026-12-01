@@ -328,10 +328,20 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     }).catch(function (e) { $('g-err').textContent = e.message; });
   }
 
+  // ?ke=/stok/#resep : setelah masuk, kembali ke aplikasi yang meminta (hanya alamat di situs ini)
+  var KE = (function () {
+    var m = /[?&]ke=([^&#]+)/.exec(location.search), u = m ? decodeURIComponent(m[1]) : '';
+    return /^\/(stok|keuangan)\//.test(u) ? u : '';
+  })();
+  function keTujuan() {   // staf tidak dikirim ke keuangan (mencegah bolak-balik)
+    if (!KE || (/^\/keuangan\//.test(KE) && S.user && S.user.role === 'staff')) return false;
+    location.replace(KE); return true;
+  }
   function masukSelesai(d) {
     if (d.trust) sset('local', 'tc_trust_' + d.user.user_id, d.trust);
     if (d.token) { S.token = d.token; sset('session', 'tc_token', d.token); }
     S.user = d.user;
+    if (keTujuan()) return;
     bukaBeranda();
   }
 
@@ -423,7 +433,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   function mulai() {
     tampil('wait');
     S.token = sget('session', 'tc_token');
-    var cek = S.token ? api('whoami').then(function (d) { S.user = d.user; bukaBeranda(); }) : Promise.reject();
+    var cek = S.token ? api('whoami').then(function (d) { S.user = d.user; if (!keTujuan()) bukaBeranda(); }) : Promise.reject();
     cek.catch(function () {
       S.token = null; sset('session', 'tc_token', null);
       var uid = sget('local', 'tc_last_user'), trust = uid && sget('local', 'tc_trust_' + uid);
