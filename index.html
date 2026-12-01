@@ -127,7 +127,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 .link{background:none;border:0;color:var(--soft);font:600 14px var(--text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px;align-self:center}
 .err{min-height:20px;margin:2px 0 0;color:var(--due);font-size:14px;text-align:center}
 .note{margin:0;font-size:14px;color:var(--soft);text-align:center}
-.gate-foot{margin-top:auto;padding-top:32px;color:var(--soft);font-size:13px;text-align:center}
+.gate-foot{margin-top:auto;padding-top:24px;color:var(--soft);font-size:13px;text-align:center}
 .splash{opacity:.0;animation:muncul .6s ease-out .25s forwards}
 @keyframes muncul{to{opacity:1}}
 
@@ -179,7 +179,8 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
       <button class="link" id="g-back" type="button">Kembali</button>
     </form>
   </div>
-  <p class="gate-foot" id="gate-toko">Table Coffee &middot; Pontianak</p>
+  <p class="gate-foot"><a class="link" href="https://tablespecialtycoffee.github.io/keuangan/#darurat">Darurat: masuk Keuangan dengan kode email</a></p>
+  <p class="gate-foot" id="gate-toko" style="margin-top:4px;padding-top:0">Table Coffee &middot; Pontianak</p>
 </main>
 
 <div class="wrap" id="home" hidden>
@@ -314,6 +315,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     $('gate').hidden = view === 'home'; $('home').hidden = view !== 'home';
     $('g-wait').hidden = view !== 'wait'; $('f-pin').hidden = view !== 'pin'; $('f-code').hidden = view !== 'code';
     document.title = view === 'home' ? 'Table Coffee' : 'Masuk · Table Coffee';
+    if (window.TCDock) TCDock.sembunyi(view !== 'home');
   }
 
   function bukaMasuk(pesan) {
@@ -397,6 +399,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     if (uid) sset('local', 'tc_trust_' + uid, null);   // Keluar = HP ini lupa; masuk lagi perlu PIN + kode email
     sset('session', 'tc_token', null);
     S.token = null; S.user = null;
+    if (window.TCDock) TCDock.peran('');
     if (t) api('logout', { token: t }).catch(function () {});
     bukaMasuk('');
   });
@@ -405,6 +408,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   function bukaBeranda() {
     var u = S.user, mgr = u.role === 'manager' || u.role === 'owner', izin = u.izin || [];
     var tim = u.role === 'staff' && u.kelompok ? u.kelompok.toUpperCase() : '';
+    if (window.TCDock) TCDock.peran(u.role);
     tampil('home');
     SAYA.nama = u.name.split(' ')[0];
     SAYA.pill = '<span class="pill role">' + (tim || PERAN[u.role] || u.role) + '</span>';
@@ -459,5 +463,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   btn.addEventListener('click', function () { if (tunda) { tunda.prompt(); tunda = null; btn.style.display = 'none'; } });
 })();
 </script>
+<script src="https://tablespecialtycoffee.github.io/dock.js"></script>
+<script>if (window.TCDock && document.getElementById('home').hidden) TCDock.sembunyi(true);</script>
 </body>
 </html>

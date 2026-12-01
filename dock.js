@@ -29,7 +29,7 @@
   var css = document.createElement('style');
   css.textContent =
     '.tc-dock{--d-bg:#FFFDF8;--d-ink:#302C2B;--d-soft:#6B6460;--d-line:#E2D9CA;position:fixed;left:0;right:0;bottom:0;z-index:40;' +
-    'display:flex;justify-content:center;background:var(--d-bg);border-top:1px solid var(--d-line);' +
+    'display:flex;flex-direction:row;gap:2px;margin:0;justify-content:center;background:var(--d-bg);border-top:1px solid var(--d-line);' +
     'padding:4px 6px calc(4px + env(safe-area-inset-bottom));font:600 12px/1.2 "Instrument Sans","Segoe UI",system-ui,sans-serif}' +
     '@media (prefers-color-scheme:dark){.tc-dock{--d-bg:#302C2B;--d-ink:#F9F5ED;--d-soft:#BDB4A9;--d-line:#4A4442}}' +
     '.tc-dock a{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:10px;' +
