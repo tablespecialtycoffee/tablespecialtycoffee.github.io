@@ -451,6 +451,9 @@ function isiOrang(d) {
     (u.role === 'owner' ? '' : '<div class="sect"><b>Izin aplikasi Stok</b><p class="muted" style="margin-top:0">Centang sama dengan aturan ' + (u.role === 'staff' ? u.tim : 'Manager') + ' kecuali diubah di sini.</p><div data-izin>' + izin + '</div><button class="btn sm quiet" data-aksi="izin">Simpan izin</button></div>') +
     '<div class="sect"><b>Akses</b><div class="row-actions">' + (saya ? '' : '<button class="btn sm ' + (u.active ? 'danger' : '') + '" data-aksi="aktif">' + (u.active ? 'Nonaktifkan akun' : 'Aktifkan lagi') + '</button>') +
     '<button class="btn sm quiet" data-aksi="hp">Keluarkan dari semua HP</button></div><p class="muted">Keluarkan dari semua HP: orang ini harus masuk lagi dengan PIN dan kode Gmail (misalnya HP hilang).</p></div>' +
+    (saya || u.role === 'owner' ? '' : '<div class="sect"><b>Hapus orang</b>' + (u.active
+      ? '<p class="muted" style="margin-top:0">Untuk menghapus, nonaktifkan dulu akunnya.</p>'
+      : '<p class="muted" style="margin-top:0">Akun, data gaji, dan jadwal mulai hari ini dihapus. Absen, slip gaji, dan kasbon lama tetap tersimpan.</p><button class="btn sm danger" data-aksi="hapus">Hapus ' + esc(u.name) + '</button>') + '</div>') +
     '<div class="msg" data-msg aria-live="polite"></div>';
   if (TIM.pesan && TIM.pesan.uid === u.user_id) { say(d.querySelector('[data-msg]'), TIM.pesan.teks); TIM.pesan = null; }
 }
@@ -475,6 +478,19 @@ $('#tm-list').addEventListener('click', function (ev) {
     if (a === 'aktif') {
       if (u.active && !confirm('Nonaktifkan akun ' + u.name + '? ' + u.name + ' tidak bisa masuk sampai diaktifkan lagi.')) return;
       kerja = stok('setUserActive', { user_id: u.user_id, active: !u.active }).then(function () { return u.active ? u.name + ' dinonaktifkan.' : u.name + ' aktif lagi.'; });
+    }
+    if (a === 'hapus') {
+      if (!confirm('Hapus ' + u.name + ' selamanya?\n\nAkun, data gaji, dan jadwal mulai hari ini akan dihapus dan tidak bisa dikembalikan. Riwayat absen, slip gaji, dan kasbon tetap ada.')) return;
+      var kh = karyawanDari(u.name);
+      btn.disabled = true; say(msg, 'Menghapus…');
+      stok('deleteUser', { user_id: u.user_id }).then(function (r) {
+        return (kh ? keu('hapusKaryawan', { karyawan_id: kh.karyawan_id }).then(function () { return ''; }, function (e) { return ' Data gaji belum terhapus: ' + errText(e); }) : Promise.resolve('')).then(function (g) {
+          return LOAD.tim().then(function () {
+            $('#tm-list').insertAdjacentHTML('afterbegin', '<p class="' + (g ? 'err' : 'ok') + '" role="status">' + esc(u.name + ' sudah dihapus' + (r.jadwal_batal ? ', ' + r.jadwal_batal + ' shift dibatalkan' : '') + '.' + g) + '</p>');
+          });
+        });
+      }).catch(function (e) { say(msg, errText(e), true); btn.disabled = false; });
+      ev.preventDefault(); return;
     }
     if (a === 'hp') {
       if (!confirm('Keluarkan ' + u.name + ' dari semua HP?')) return;
