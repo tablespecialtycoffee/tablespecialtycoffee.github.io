@@ -87,7 +87,7 @@ input::placeholder{color:var(--soft)}
 .tag.soon{border-color:color-mix(in srgb,var(--soon) 50%,transparent);color:var(--soon)}
 .empty{padding:22px 0;color:var(--soft)}
 .panel{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0 18px}
-.panel h3{font:700 18px/1.2 var(--display);margin:0 0 14px}
+.panel h2{font:700 18px/1.2 var(--display);margin:0 0 14px}
 .sect{padding:14px 0;border-top:1px solid var(--line)}
 .sect:first-of-type{border-top:0;padding-top:0}
 .sect > b{display:block;margin-bottom:8px}
@@ -171,7 +171,7 @@ td.c input{width:22px;height:22px;min-height:0;accent-color:var(--bean)}
     <div class="msg" id="jd-msg" aria-live="polite"></div>
     <div id="jd-body"></div>
     <form class="panel" id="jd-form" hidden>
-      <h3 id="jd-form-t">Tambah shift</h3>
+      <h2 id="jd-form-t">Tambah shift</h2>
       <input type="hidden" id="jd-id">
       <div class="grid2">
         <div class="field"><label for="jd-user">Orang</label><select id="jd-user" required></select></div>
@@ -191,7 +191,7 @@ td.c input{width:22px;height:22px;min-height:0;accent-color:var(--bean)}
     <p class="lede">Akun masuk, peran, tim, PIN, dan gaji setiap orang. Ketuk nama untuk mengubah.</p>
     <div class="row-actions" style="margin-bottom:14px"><button class="btn" id="tm-tambah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah orang</button></div>
     <form class="panel" id="tm-form" hidden>
-      <h3>Orang baru</h3>
+      <h2>Orang baru</h2>
       <div class="grid2">
         <div class="field"><label for="tm-nama">Nama (sama dengan nama panggilan di toko)</label><input id="tm-nama" maxlength="60" required autocomplete="off"></div>
         <div class="field"><label for="tm-email">Gmail (untuk kode masuk pertama)</label><input id="tm-email" type="email" maxlength="100" required autocomplete="off" placeholder="nama@gmail.com"></div>
