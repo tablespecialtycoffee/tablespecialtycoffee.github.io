@@ -13,7 +13,7 @@
   };
   var ITEM = [
     { k: 'home', t: 'Beranda', u: B },
-    { k: 'stok', t: 'Stok', u: B + 'stok/' },
+    { k: 'stok', t: 'Stok', u: B + 'stok/', bukanKeu: true },
     { k: 'keu', t: 'Keuangan', u: B + 'keuangan/#bon', mgr: true },
     { k: 'absen', t: 'Absen', u: B + 'keuangan/#absen' }
   ];
@@ -51,8 +51,8 @@
       el.setAttribute('aria-label', 'Aplikasi Table Coffee');
       document.body.appendChild(el);
     }
-    var peran = ambil(), mgr = peran === 'owner' || peran === 'manager';
-    el.innerHTML = ITEM.filter(function (i) { return !i.mgr || mgr; }).map(function (i) {
+    var peran = ambil(), mgr = peran === 'owner' || peran === 'manager' || peran === 'keuangan';
+    el.innerHTML = ITEM.filter(function (i) { return (!i.mgr || mgr) && !(i.bukanKeu && peran === 'keuangan'); }).map(function (i) {
       return '<a href="' + i.u + '" data-k="' + i.k + '"' + (i.k === st.aktif ? ' aria-current="page"' : '') + '>' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         IKON[i.k] + '</svg><span>' + i.t + '</span></a>';

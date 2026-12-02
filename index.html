@@ -198,15 +198,15 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     <div class="status" id="status"></div>
   </header>
 
-  <h2>Untuk Anda</h2>
-  <div class="mine">
+  <h2 data-stok>Untuk Anda</h2>
+  <div class="mine" data-stok>
     <a class="tile" href="https://tablespecialtycoffee.github.io/stok/#hariini"><small>Tugas hari ini</small><b id="m-task">&ndash;</b><div class="bar"><span id="m-bar"></span></div></a>
     <a class="tile" href="https://tablespecialtycoffee.github.io/stok/#jadwal"><small id="m-shift-l">Shift berikutnya</small><b id="m-shift">&ndash;</b></a>
   </div>
 
   <h2>Aplikasi</h2>
   <nav class="apps" id="apps" aria-label="Aplikasi utama">
-    <a class="app stok" href="https://tablespecialtycoffee.github.io/stok/">
+    <a class="app stok" data-stok href="https://tablespecialtycoffee.github.io/stok/">
       <svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></div>
       <div><b>Stok</b><span id="stok-desc">Opname, barang masuk, waste, reorder, foto bon</span></div>
@@ -221,8 +221,8 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   <h2>Pintasan</h2>
   <!-- data-izin: perlu izin aplikasi stok; data-peran="mgr": hanya manager & owner -->
   <nav class="quick" aria-label="Pintasan">
-    <a class="q" href="https://tablespecialtycoffee.github.io/stok/#hariini"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>Tugas</a>
-    <a class="q" href="https://tablespecialtycoffee.github.io/stok/#jadwal"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Jadwal</a>
+    <a class="q" data-stok href="https://tablespecialtycoffee.github.io/stok/#hariini"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>Tugas</a>
+    <a class="q" data-stok href="https://tablespecialtycoffee.github.io/stok/#jadwal"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Jadwal</a>
     <a class="q" data-izin="hitung" href="https://tablespecialtycoffee.github.io/stok/#lokasi"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M7 5.5H5.5v15h13v-15H17M8.5 12h7M8.5 16h4"/></svg></span>Hitung stok</a>
     <a class="q" data-izin="masuk" href="https://tablespecialtycoffee.github.io/stok/#masuk"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 8v7M9 12l3 3 3-3"/></svg></span>Barang masuk</a>
     <a class="q" data-izin="produksi" href="https://tablespecialtycoffee.github.io/stok/#produksi"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v2a7 7 0 0 1-14 0z" transform="translate(0 1)"/><path d="M3 12h18M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg></span>Prep</a>
@@ -293,7 +293,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   // ================= MASUK (akun aplikasi stok) =================
   // Portal dan aplikasi stok satu alamat (github.io), jadi tanda HP & sesi di sini ikut dipakai aplikasi stok.
   var API = window.TC_API || 'https://script.google.com/macros/s/AKfycbyDcfAm8ui9Q0sKEO9sqaptizPboK-Ctcga_zR-N7YoPtoHeZUHPJjAk9rUE6dsvBQh/exec';
-  var PERAN = { staff: 'Staf', manager: 'Manager', owner: 'Owner' };
+  var PERAN = { staff: 'Staf', manager: 'Manager', owner: 'Owner', keuangan: 'Keuangan' };
   var $ = function (id) { return document.getElementById(id); };
   function sget(kind, k) { try { return window[kind + 'Storage'].getItem(k); } catch (e) { return null; } }
   function sset(kind, k, v) { try { if (v == null) window[kind + 'Storage'].removeItem(k); else window[kind + 'Storage'].setItem(k, v); } catch (e) {} }
@@ -337,7 +337,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     return /^\/(stok|keuangan)\//.test(u) ? u : '';
   })();
   function keTujuan() {   // staf tidak dikirim ke keuangan (mencegah bolak-balik)
-    if (!KE || (/^\/keuangan\//.test(KE) && S.user && S.user.role === 'staff')) return false;
+    if (!KE || (/^\/keuangan\//.test(KE) && S.user && S.user.role === 'staff') || (/^\/stok\//.test(KE) && S.user && S.user.role === 'keuangan')) return false;
     location.replace(KE); return true;
   }
   function masukSelesai(d) {
@@ -408,7 +408,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 
   // ================= BERANDA SESUAI PERAN =================
   function bukaBeranda() {
-    var u = S.user, mgr = u.role === 'manager' || u.role === 'owner', izin = u.izin || [];
+    var u = S.user, keu = u.role === 'keuangan', mgr = u.role === 'manager' || u.role === 'owner' || keu, izin = u.izin || [];
     var tim = u.role === 'staff' && u.kelompok ? u.kelompok.toUpperCase() : '';
     if (window.TCDock) TCDock.peran(u.role);
     tampil('home');
@@ -418,9 +418,11 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     Array.prototype.forEach.call(document.querySelectorAll('[data-peran="mgr"]'), function (el) { el.hidden = !mgr; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-peran="owner"]'), function (el) { el.hidden = u.role !== 'owner'; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-izin]'), function (el) { el.hidden = izin.indexOf(el.getAttribute('data-izin')) < 0; });
-    $('apps').classList.toggle('solo', !mgr);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-stok]'), function (el) { el.hidden = keu; });   // akun keuangan: tanpa menu stok
+    $('apps').classList.toggle('solo', !mgr || keu);
     $('stok-desc').textContent = mgr ? 'Opname, barang masuk, waste, reorder, foto bon' : 'Tugas, jadwal, opname, barang masuk, waste';
     $('m-task').textContent = '\u2013'; $('m-bar').style.width = '0';
+    if (keu) return;
     api('getTodayTasks').then(function (d) {
       $('m-task').textContent = d.total ? d.done + ' dari ' + d.total + ' selesai' : 'Tidak ada tugas';
       $('m-bar').style.width = (d.total ? Math.round(d.done / d.total * 100) : 0) + '%';
