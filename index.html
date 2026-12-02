@@ -214,7 +214,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   <h2 data-stok>Untuk Anda</h2>
   <div class="mine" data-stok>
     <a class="tile" href="https://tablespecialtycoffee.github.io/stok/#hariini"><small>Tugas hari ini</small><b id="m-task">&ndash;</b><div class="bar"><span id="m-bar"></span></div></a>
-    <a class="tile" href="https://tablespecialtycoffee.github.io/stok/#jadwal"><small id="m-shift-l">Shift berikutnya</small><b id="m-shift">&ndash;</b></a>
+    <a class="tile" href="https://tablespecialtycoffee.github.io/hr/#jadwal"><small id="m-shift-l">Shift berikutnya</small><b id="m-shift">&ndash;</b></a>
   </div>
 
   <h2>Aplikasi</h2>
@@ -229,13 +229,18 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></div>
       <div><b>Keuangan</b><span>Bon &amp; hutang, omset, gaji, laporan</span></div>
     </a>
+    <a class="app" data-peran="mgr" href="https://tablespecialtycoffee.github.io/hr/">
+      <svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.5 3.2-5 6.5-5s5.8 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14c2.2.3 3.6 1.8 4 4"/></svg></div>
+      <div><b>Orang &amp; shift</b><span>Jadwal, tim, akun &amp; PIN, izin, absensi</span></div>
+    </a>
   </nav>
 
   <h2>Pintasan</h2>
   <!-- data-izin: perlu izin aplikasi stok; data-peran="mgr": hanya manager & owner -->
   <nav class="quick" aria-label="Pintasan">
     <a class="q" data-stok href="https://tablespecialtycoffee.github.io/stok/#hariini"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>Tugas</a>
-    <a class="q" data-stok href="https://tablespecialtycoffee.github.io/stok/#jadwal"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Jadwal</a>
+    <a class="q" href="https://tablespecialtycoffee.github.io/hr/#jadwal"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Jadwal</a>
     <a class="q" data-izin="hitung" href="https://tablespecialtycoffee.github.io/stok/#lokasi"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M7 5.5H5.5v15h13v-15H17M8.5 12h7M8.5 16h4"/></svg></span>Hitung stok</a>
     <a class="q" href="https://tablespecialtycoffee.github.io/keuangan/#kirimbon"><span class="ic" style="background:var(--t-bon)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Kirim bon</a>
     <a class="q" data-izin="masuk" data-stok href="https://tablespecialtycoffee.github.io/stok/#masuk"><span class="ic" style="background:var(--t-stok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 8v7M9 12l3 3 3-3"/></svg></span>Barang masuk</a>
