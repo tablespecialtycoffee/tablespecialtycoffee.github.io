@@ -134,6 +134,8 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 /* Beranda pribadi */
 .who{display:flex;align-items:center;gap:6px}
 @media (max-width:380px){.who .clock{display:none}}
+.gpin{display:grid;gap:12px;margin:14px 0}
+.out{white-space:nowrap}
 .out{background:rgba(255,255,255,.12);color:inherit;border:0;border-radius:999px;padding:8px 12px;font:600 14px var(--text);cursor:pointer}
 .out:hover{background:rgba(255,255,255,.2)}
 .role{background:#F9F5ED;color:#302C2B}
@@ -196,7 +198,18 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     <div class="hello" id="hello">Selamat datang</div>
     <div class="date" id="date"></div>
     <div class="status" id="status"></div>
+    <button class="out" id="gpin-buka" type="button" style="margin-top:12px">Ganti PIN</button>
   </header>
+
+  <form class="card gpin" id="gpin" hidden novalidate aria-labelledby="gpin-h">
+    <h2 id="gpin-h" style="margin-top:0">Ganti PIN</h2>
+    <label class="fld">PIN lama<input id="gpin-lama" class="digits" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="6 angka"></label>
+    <label class="fld">PIN baru<input id="gpin-baru" class="digits" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="6 angka"></label>
+    <label class="fld">Ulangi PIN baru<input id="gpin-ulang" class="digits" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" placeholder="6 angka"></label>
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn" id="gpin-simpan" type="submit">Simpan PIN baru</button><button class="link" id="gpin-batal" type="button">Batal</button></div>
+    <p class="err" id="gpin-msg" role="alert" aria-live="polite"></p>
+    <p class="note" style="margin:6px 0 0">Lupa PIN lama? Minta owner menggantinya di Pengaturan › User.</p>
+  </form>
 
   <h2 data-stok>Untuk Anda</h2>
   <div class="mine" data-stok>
@@ -404,6 +417,27 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     if (window.TCDock) TCDock.peran('');
     if (t) api('logout', { token: t }).catch(function () {});
     bukaMasuk('');
+  });
+
+  // ================= GANTI PIN SENDIRI =================
+  function tutupGpin() { $('gpin').hidden = true; ['gpin-lama', 'gpin-baru', 'gpin-ulang'].forEach(function (i) { $(i).value = ''; }); }
+  $('gpin-buka').addEventListener('click', function () {
+    var buka = $('gpin').hidden; tutupGpin(); $('gpin').hidden = !buka; $('gpin-msg').textContent = '';
+    if (buka) { $('gpin').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('gpin-lama').focus(); }
+  });
+  $('gpin-batal').addEventListener('click', tutupGpin);
+  $('gpin').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var lama = $('gpin-lama').value.trim(), baru = $('gpin-baru').value.trim(), ulang = $('gpin-ulang').value.trim(), m = $('gpin-msg'), b = $('gpin-simpan');
+    m.style.color = '';
+    if (!/^\d{6}$/.test(lama)) { m.textContent = 'PIN lama harus 6 angka.'; $('gpin-lama').focus(); return; }
+    if (!/^\d{6}$/.test(baru)) { m.textContent = 'PIN baru harus 6 angka.'; $('gpin-baru').focus(); return; }
+    if (baru !== ulang) { m.textContent = 'Ulangi PIN baru belum sama.'; $('gpin-ulang').focus(); return; }
+    b.disabled = true; b.textContent = 'Menyimpan\u2026'; m.textContent = '';
+    api('gantiPinSendiri', { pin_lama: lama, pin_baru: baru }).then(function () {
+      tutupGpin();
+      alert('PIN baru tersimpan. Pakai PIN ini saat masuk berikutnya.');
+    }).catch(function (err) { m.textContent = err.message; }).then(function () { b.disabled = false; b.textContent = 'Simpan PIN baru'; });
   });
 
   // ================= BERANDA SESUAI PERAN =================
