@@ -299,7 +299,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   function sset(kind, k, v) { try { if (v == null) window[kind + 'Storage'].removeItem(k); else window[kind + 'Storage'].setItem(k, v); } catch (e) {} }
   var deviceId = sget('local', 'tc_device');
   if (!deviceId) { deviceId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sset('local', 'tc_device', deviceId); }
-  var S = { token: sget('session', 'tc_token'), user: null, ticket: null };
+  var S = { token: sget('local', 'tc_token'), user: null, ticket: null };
 
   function api(action, data) {
     var body = JSON.stringify({ action: action, payload: Object.assign({ token: S.token }, data || {}) });
@@ -342,7 +342,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   }
   function masukSelesai(d) {
     if (d.trust) sset('local', 'tc_trust_' + d.user.user_id, d.trust);
-    if (d.token) { S.token = d.token; sset('session', 'tc_token', d.token); }
+    if (d.token) { S.token = d.token; sset('local', 'tc_token', d.token); }
     S.user = d.user;
     if (keTujuan()) return;
     bukaBeranda();
@@ -398,7 +398,7 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
   $('logout').addEventListener('click', function () {
     var t = S.token, uid = sget('local', 'tc_last_user');
     if (uid) sset('local', 'tc_trust_' + uid, null);   // Keluar = HP ini lupa; masuk lagi perlu PIN + kode email
-    sset('session', 'tc_token', null);
+    sset('local', 'tc_token', null);
     S.token = null; S.user = null;
     if (window.TCDock) TCDock.peran('');
     if (t) api('logout', { token: t }).catch(function () {});
@@ -434,14 +434,14 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
     }).catch(gagal);
   }
   // sesi berakhir di server (mis. dikeluarkan owner): kembali ke layar masuk
-  function gagal(e) { if (e.code === 'NEED_LOGIN' || e.code === 'AUTH') { sset('session', 'tc_token', null); mulai(); } }
+  function gagal(e) { if (e.code === 'NEED_LOGIN' || e.code === 'AUTH') { sset('local', 'tc_token', null); mulai(); } }
 
   function mulai() {
     tampil('wait');
-    S.token = sget('session', 'tc_token');
+    S.token = sget('local', 'tc_token');
     var cek = S.token ? api('whoami').then(function (d) { S.user = d.user; if (!keTujuan()) bukaBeranda(); }) : Promise.reject();
     cek.catch(function () {
-      S.token = null; sset('session', 'tc_token', null);
+      S.token = null; sset('local', 'tc_token', null);
       var uid = sget('local', 'tc_last_user'), trust = uid && sget('local', 'tc_trust_' + uid);
       if (!trust) { bukaMasuk(''); return; }
       api('resume', { user_id: uid, trust: trust }).then(masukSelesai).catch(function (e) {
