@@ -175,6 +175,32 @@ button.off:hover::after{content:" + shift"}
 .tl-now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--due);border-radius:2px}
 @media (max-width:560px){.tl-scale,.tl-row{grid-template-columns:minmax(0,1fr) auto}.tl-scale .tl-ticks,.tl-scale>span:first-child{display:none}.tl-scale{display:none}.tl-bar{grid-column:1/-1;grid-row:2}.tl-scale + .tl-row{border-top:0}}
 
+/* ---------- izin ---------- */
+.iz-wrap{background:var(--sheet);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table.iz{width:100%;border-collapse:collapse;font-size:15px}
+.iz thead th{padding:12px 8px 10px;font-size:14px;font-weight:600;color:var(--ink);vertical-align:bottom;border-bottom:1px solid var(--line);background:var(--sheet)}
+.iz thead th:first-child{padding-left:16px;color:var(--soft);font-weight:500}
+.iz thead small{display:block;font-weight:500;font-size:12px;color:var(--soft)}
+.iz-n{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--soft)}
+.iz th.c,.iz td.c{width:84px;text-align:center}
+.iz tr.grp td{padding:14px 16px 6px;font:700 13px/1.2 var(--display);color:var(--soft);letter-spacing:.02em;border-bottom:0;background:color-mix(in srgb,var(--paper) 60%,var(--sheet))}
+.iz td{padding:0;border-bottom:1px solid var(--line)}
+.iz td.f{padding:12px 8px 12px 16px}
+.iz td.f small{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+.iz label.sel{display:grid;place-items:center;min-height:52px;margin:0;cursor:pointer}
+.iz label.sel:hover{background:color-mix(in srgb,var(--bean) 5%,transparent)}
+.iz label.sel input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--bean);cursor:pointer}
+.iz label.sel.kunci{cursor:not-allowed}
+.iz label.sel.kunci input{cursor:not-allowed}
+.iz tr.beda td.f{font-weight:600}
+.iz td.c.beda{background:color-mix(in srgb,var(--soon) 14%,transparent)}
+.iz-save{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;
+  padding:10px 12px 10px 16px;border-radius:12px;background:var(--bean);color:var(--bean-ink);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.iz-save .btn{background:var(--bean-ink);color:var(--bean)}
+.iz-save .btn.quiet{background:transparent;color:var(--bean-ink);border-color:color-mix(in srgb,var(--bean-ink) 40%,transparent)}
+.iz-o{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+@media (max-width:560px){.iz th.c,.iz td.c{width:58px}.iz thead small{display:none}.iz td.f{padding-left:12px}}
+
 /* ---------- absensi ---------- */
 .ab-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px;max-width:260px}
 .ab-bar i{display:block;height:100%;background:var(--roast);border-radius:99px}
@@ -280,10 +306,24 @@ td.c input{width:22px;height:22px;min-height:0;accent-color:var(--bean)}
   <!-- IZIN -->
   <section id="tab-izin" hidden>
     <h1>Izin akses</h1>
-    <p class="lede">Fitur aplikasi Stok yang boleh dipakai tiap kelompok. FOH = bar &amp; depan, BOH = dapur. Owner selalu boleh semua. Izin khusus satu orang diatur di Tim.</p>
-    <div class="table-wrap"><table><thead><tr><th>Fitur</th><th class="c">FOH</th><th class="c">BOH</th><th class="c">Manager</th></tr></thead><tbody id="iz-body"></tbody></table></div>
-    <div class="row-actions" style="margin-top:16px"><button class="btn" id="iz-simpan">Simpan izin</button></div>
+    <p class="lede">Fitur aplikasi Stok yang boleh dipakai tiap kelompok. Owner selalu boleh semua. Perubahan berlaku saat orangnya membuka aplikasi lagi.</p>
+    <div class="iz-wrap">
+      <table class="iz">
+        <thead><tr><th scope="col">Fitur</th>
+          <th scope="col" class="c">FOH<small>bar &amp; depan</small><span class="iz-n" data-n="foh"></span></th>
+          <th scope="col" class="c">BOH<small>dapur</small><span class="iz-n" data-n="boh"></span></th>
+          <th scope="col" class="c">Manager<small>&nbsp;</small><span class="iz-n" data-n="manager"></span></th></tr></thead>
+        <tbody id="iz-body"></tbody>
+      </table>
+    </div>
+    <div class="iz-save" id="iz-save" hidden>
+      <span id="iz-ubah">Ada perubahan yang belum disimpan.</span>
+      <span class="row-actions"><button class="btn quiet sm" id="iz-batal" type="button">Batalkan</button><button class="btn sm" id="iz-simpan" type="button">Simpan izin</button></span>
+    </div>
     <div class="msg" id="iz-msg" aria-live="polite"></div>
+    <h2>Pengecualian per orang</h2>
+    <p class="muted" style="margin-top:-4px">Orang yang izinnya berbeda dari kelompoknya. Ubah di tab Tim › nama orang › Izin.</p>
+    <div class="list" id="iz-orang"></div>
   </section>
 
   <!-- ABSENSI -->
@@ -651,21 +691,71 @@ $('#tm-form').onsubmit = function (ev) {
 };
 
 // ---------- IZIN ----------
+var IZ = { awal: {}, fitur: [] };
+var IZ_GRUP = [
+  { t: 'Kerja harian', k: ['hitung', 'masuk', 'waste', 'produksi', 'resep'] },
+  { t: 'Stok & pembelian', k: ['stok', 'bon_konfirmasi', 'reorder', 'bayar', 'penjualan'] },
+  { t: 'Mengatur', k: ['resep_ubah', 'tugas_atur', 'jadwal_atur'] }
+];
+var IZ_KEL = ['foh', 'boh', 'manager'];
 LOAD.izin = function () {
-  $('#iz-body').innerHTML = '<tr><td colspan="4" class="empty">Memuat…</td></tr>';
+  $('#iz-body').innerHTML = '<tr><td colspan="4" class="f muted">Memuat…</td></tr>';
+  $('#iz-orang').innerHTML = '';
   stok('getIzin').then(function (d) {
-    $('#iz-body').innerHTML = d.fitur.map(function (f) {
-      var c = function (k) { return '<td class="c"><input type="checkbox" data-k="' + f.key + '" data-l="' + k + '" aria-label="' + esc(f.label) + ' untuk ' + k.toUpperCase() + '"' + (f[k] ? ' checked' : '') + (f.tetap ? ' disabled' : '') + '></td>'; };
-      return '<tr><td>' + esc(f.label) + '</td>' + c('foh') + c('boh') + c('manager') + '</tr>';
+    IZ.fitur = d.fitur; IZ.awal = {};
+    d.fitur.forEach(function (f) { IZ_KEL.forEach(function (k) { IZ.awal[f.key + ':' + k] = !!f[k]; }); });
+    var dikenal = [].concat.apply([], IZ_GRUP.map(function (g) { return g.k; }));
+    var grup = IZ_GRUP.concat([{ t: 'Lainnya', k: d.fitur.map(function (f) { return f.key; }).filter(function (k) { return dikenal.indexOf(k) < 0; }) }]);
+    var label = function (f) { return f.label.replace(/\s*\(tetap:[^)]*\)/, ''); };
+    $('#iz-body').innerHTML = grup.map(function (g) {
+      var isi = g.k.map(function (k) { return d.fitur.filter(function (f) { return f.key === k; })[0]; }).filter(Boolean);
+      if (!isi.length) return '';
+      return '<tr class="grp"><td colspan="4">' + esc(g.t) + '</td></tr>' + isi.map(function (f) {
+        var c = function (k) {
+          return '<td class="c" data-sel="' + f.key + ':' + k + '"><label class="sel' + (f.tetap ? ' kunci' : '') + '"><input type="checkbox" data-k="' + f.key + '" data-l="' + k + '" aria-label="' + esc(label(f)) + ' untuk ' + k.toUpperCase() + '"' + (f[k] ? ' checked' : '') + (f.tetap ? ' disabled' : '') + '></label></td>';
+        };
+        return '<tr data-f="' + f.key + '"><td class="f">' + esc(label(f)) + (f.tetap ? '<small>Tetap: hanya manager &amp; owner</small>' : '') + '</td>' + c('foh') + c('boh') + c('manager') + '</tr>';
+      }).join('');
     }).join('');
-  }).catch(function (e) { $('#iz-body').innerHTML = '<tr><td colspan="4" class="err">' + esc(errText(e)) + '</td></tr>'; });
+    hitungIzin();
+    var orangBeda = (d.users || []).filter(function (u) { return u.override; });
+    var nm = {}; d.fitur.forEach(function (f) { nm[f.key] = label(f); });
+    $('#iz-orang').innerHTML = orangBeda.map(function (u) {
+      var tags = u.override.split(',').filter(Boolean).map(function (t) {
+        var plus = t.charAt(0) === '+';
+        return '<span class="tag ' + (plus ? 'ok' : 'due') + '">' + (plus ? '+ ' : '− ') + esc(nm[t.slice(1)] || t.slice(1)) + '</span>';
+      }).join('');
+      return '<div class="item">' + orang(u.name, (PERAN[u.role] || u.role) + (u.tim ? ' · ' + u.tim : '') + (u.active ? '' : ' · nonaktif')) + '<div class="iz-o">' + tags + '</div></div>';
+    }).join('') || '<div class="empty">Tidak ada. Semua orang mengikuti izin kelompoknya.</div>';
+  }).catch(function (e) { $('#iz-body').innerHTML = '<tr><td colspan="4" class="f err">' + esc(errText(e)) + '</td></tr>'; });
+};
+function hitungIzin() {
+  var beda = 0;
+  IZ_KEL.forEach(function (k) {
+    var n = $$('#iz-body input[data-l="' + k + '"]:checked').length;
+    $('.iz-n[data-n="' + k + '"]').textContent = n + ' fitur';
+  });
+  $$('#iz-body input').forEach(function (x) {
+    var key = x.getAttribute('data-k') + ':' + x.getAttribute('data-l'), ubah = x.checked !== IZ.awal[key];
+    x.closest('td').classList.toggle('beda', ubah);
+    if (ubah) beda++;
+  });
+  $('#iz-save').hidden = !beda;
+  $('#iz-ubah').textContent = beda + ' perubahan belum disimpan.';
+}
+$('#iz-body').addEventListener('change', function () { say('#iz-msg', ''); hitungIzin(); });
+$('#iz-batal').onclick = function () {
+  $$('#iz-body input').forEach(function (x) { x.checked = IZ.awal[x.getAttribute('data-k') + ':' + x.getAttribute('data-l')]; });
+  hitungIzin();
 };
 $('#iz-simpan').onclick = function () {
   var level = {}, b = this;
   $$('#iz-body input').forEach(function (x) { var k = x.getAttribute('data-k'); level[k] = level[k] || {}; level[k][x.getAttribute('data-l')] = x.checked; });
-  b.disabled = true; say('#iz-msg', 'Menyimpan…');
-  stok('saveIzinLevel', { level: level }).then(function () { say('#iz-msg', 'Izin disimpan. Berlaku saat orangnya membuka aplikasi lagi.'); })
-    .catch(function (e) { say('#iz-msg', errText(e), true); }).then(function () { b.disabled = false; });
+  b.disabled = true; b.textContent = 'Menyimpan…';
+  stok('saveIzinLevel', { level: level }).then(function () {
+    $$('#iz-body input').forEach(function (x) { IZ.awal[x.getAttribute('data-k') + ':' + x.getAttribute('data-l')] = x.checked; });
+    hitungIzin(); say('#iz-msg', 'Izin disimpan. Berlaku saat orangnya membuka aplikasi lagi.');
+  }).catch(function (e) { say('#iz-msg', errText(e), true); }).then(function () { b.disabled = false; b.textContent = 'Simpan izin'; });
 };
 
 // ---------- ABSENSI ----------
