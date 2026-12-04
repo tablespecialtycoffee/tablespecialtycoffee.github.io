@@ -87,7 +87,7 @@ input::placeholder{color:var(--soft)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
 .tag.ok{border-color:color-mix(in srgb,var(--ok) 50%,transparent);color:var(--ok)}
 .tag.due{border-color:color-mix(in srgb,var(--due) 50%,transparent);color:var(--due)}
-.tag.soon{border-color:color-mix(in srgb,var(--soon) 50%,transparent);color:var(--soon)}
+.tag.soon{border-color:color-mix(in srgb,var(--soon) 50%,transparent);color:color-mix(in srgb,var(--soon) 70%,var(--ink))}
 .empty{padding:22px 0;color:var(--soft)}
 .panel{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0 18px}
 .panel h2{font:700 18px/1.2 var(--display);margin:0 0 14px}
@@ -131,7 +131,7 @@ input::placeholder{color:var(--soft)}
   background:color-mix(in srgb,var(--c) 22%,var(--sheet));color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
 .sh + .sh{margin-top:4px}
 .sh .t2{display:block;color:var(--soft);font-weight:500}
-.sh .nt{display:block;font-weight:500;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh .nt{display:block;font-weight:500;font-size:11px;color:color-mix(in srgb,var(--ink) 80%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sh.pagi{--c:var(--pagi)} .sh.siang{--c:var(--siang)} .sh.malam{--c:var(--malam)}
 button.sh{cursor:pointer}
 button.sh:hover{border-color:var(--c)}
@@ -169,7 +169,7 @@ button.off:hover::after{content:" + shift"}
 .tl-ticks{position:relative;height:16px}
 .tl-ticks span{position:absolute;transform:translateX(-50%)}
 .tl-row{padding:10px 0;border-top:1px solid var(--line)}
-.tl-row > .tag{justify-self:end}
+.tl-tags{justify-self:end;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .tl-bar{position:relative;height:30px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/8))}
 .tl-bar .sh{position:absolute;top:0;bottom:0;width:auto;display:flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;overflow:hidden}
 .tl-now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--due);border-radius:2px}
@@ -434,10 +434,10 @@ LOAD.hariini = function () {
   var t = hariIni();
   $('#hi-tgl').textContent = labelHari(t);
   $('#hi-list').innerHTML = '<div class="empty">Memuat…</div>';
-  Promise.all([stok('getJadwal', { dari: t, hari: 1 }), keu('listAbsensi', { ym: t.slice(0, 7) }).catch(function () { return null; })]).then(function (r) {
-    var jd = r[0].jadwal, abs = (r[1] || []).filter(function (a) { return a.tanggal === t; });
-    var byNama = {};
-    abs.forEach(function (a) { var k = String(a.nama).trim().toLowerCase(); (byNama[k] = byNama[k] || []).push(a); });
+  keu('hariIniHR', { tanggal: t }).then(function (d) { return { jd: d.shift, absen: true }; }, function () {
+    return stok('getJadwal', { dari: t, hari: 1 }).then(function (j) { return { jd: j.jadwal.map(function (s) { return Object.assign({ tim: (s.kelompok || '').toUpperCase() }, s); }), absen: false }; });
+  }).then(function (r) {
+    var jd = r.jd;
     var hadir = 0, A = 360, B = 1440;   // garis waktu 06.00–24.00
     jd.forEach(function (s) { A = Math.min(A, Math.floor(menitDari(s.mulai) / 60) * 60); var e = menitDari(s.mulai) + lamaShift(s); B = Math.max(Math.min(B, 1440), Math.min(1440, Math.ceil(e / 60) * 60)); });
     if (jd.length) { B = Math.max.apply(null, jd.map(function (s) { return Math.min(1440, Math.ceil((menitDari(s.mulai) + lamaShift(s)) / 60) * 60); }).concat([A + 480])); }
@@ -445,18 +445,20 @@ LOAD.hariini = function () {
     var kini = new Date(), mk = kini.getHours() * 60 + kini.getMinutes();
     var ticks = []; for (var h = A; h <= B; h += Math.max(60, Math.round((B - A) / 8 / 60) * 60)) ticks.push('<span style="left:' + pos(h) + '%">' + String(h / 60 % 24).padStart(2, '0') + '.00</span>');
     var rows = jd.map(function (s) {
-      var a = byNama[String(s.nama).trim().toLowerCase()] || [], buka = a.filter(function (x) { return !x.jam_keluar; })[0], akhir = a[a.length - 1];
-      var tag;
-      if (buka) { hadir++; tag = '<span class="tag ok">Masuk ' + esc(buka.jam_masuk) + '</span>'; }
-      else if (akhir) { hadir++; tag = '<span class="tag">Selesai ' + esc(akhir.jam_keluar) + '</span>'; }
-      else tag = s.mulai < new Date().toTimeString().slice(0, 5) ? '<span class="tag due">Belum absen</span>' : '<span class="tag">Belum mulai</span>';
+      var tag, telat = s.terlambat ? ' · telat ' + s.telat_menit + ' mnt' : '';
+      if (s.status === 'masuk') { hadir++; tag = '<span class="tag ' + (s.terlambat ? 'due' : 'ok') + '">Masuk ' + esc(s.jam_masuk) + telat + '</span>'; }
+      else if (s.status === 'selesai') { hadir++; tag = '<span class="tag' + (s.terlambat ? ' due' : '') + '">Selesai ' + esc(s.jam_keluar) + telat + '</span>'; }
+      else if (s.status === 'belum_absen') tag = '<span class="tag due">Belum absen</span>';
+      else if (s.status === 'belum_mulai') tag = '<span class="tag">Belum mulai</span>';
+      else tag = '<span class="tag">–</span>';
+      if (r.absen && s.tertaut === false) tag += '<span class="tag soon" title="Akun ini belum tertaut ke data gaji. Tautkan di tab Tim.">Belum tertaut</span>';
       var m0 = menitDari(s.mulai), m1 = m0 + lamaShift(s);
-      return '<div class="tl-row">' + orang(s.nama, s.catatan || (s.kelompok ? s.kelompok.toUpperCase() : '')) +
+      return '<div class="tl-row">' + orang(s.nama, s.catatan || s.tim || '') +
         '<div class="tl-bar">' + '<div class="sh ' + jenisShift(s.mulai) + '" style="left:' + pos(m0) + '%;right:' + (100 - pos(m1)) + '%">' + esc(s.mulai) + '–' + esc(s.selesai) + '</div>' +
-        (mk >= A && mk <= B ? '<span class="tl-now" style="left:' + pos(mk) + '%" aria-hidden="true"></span>' : '') + '</div>' + tag + '</div>';
+        (mk >= A && mk <= B ? '<span class="tl-now" style="left:' + pos(mk) + '%" aria-hidden="true"></span>' : '') + '</div><div class="tl-tags">' + tag + '</div></div>';
     });
     $('#hi-count').innerHTML = hadir + '<small>dari ' + jd.length + ' shift sudah absen</small>';
-    $('#hi-lede').textContent = r[1] ? '' : 'Status absen tidak terbaca dari Keuangan; jadwal tetap ditampilkan.';
+    $('#hi-lede').textContent = r.absen ? 'Terlambat = absen masuk lebih dari 15 menit setelah shift mulai.' : 'Status absen tidak terbaca dari Keuangan; jadwal tetap ditampilkan.';
     $('#hi-list').innerHTML = rows.length ? '<div class="tl"><div class="tl-scale"><span>Orang</span><div class="tl-ticks">' + ticks.join('') + '</div><span></span></div>' + rows.join('') + '</div>' + LEGENDA
       : '<div class="empty">Tidak ada shift hari ini.</div>';
   }).catch(function (e) { $('#hi-list').innerHTML = '<div class="empty err">' + esc(errText(e)) + '</div>'; });
@@ -556,13 +558,10 @@ $('#jd-salin').onclick = function () {
   var b = this, dari = JD.dari;
   if (!confirm('Salin semua shift minggu lalu ke minggu ' + $('#jd-range').textContent + '? Shift yang sudah ada tidak dihapus.')) return;
   b.disabled = true; say('#jd-msg', 'Menyalin…');
-  stok('getJadwal', { dari: geser(dari, -7), hari: 7 }).then(function (d) {
-    var ada = JD.data.jadwal.map(function (s) { return s.user_id + s.tanggal + s.mulai; });
-    var baru = d.jadwal.filter(function (s) { return ada.indexOf(s.user_id + geser(s.tanggal, 7) + s.mulai) < 0; });
-    return baru.reduce(function (p, s) {
-      return p.then(function () { return stok('saveJadwal', { user_id: s.user_id, tanggal: geser(s.tanggal, 7), mulai: s.mulai, selesai: s.selesai, catatan: s.catatan }); });
-    }, Promise.resolve()).then(function () { return baru.length; });
-  }).then(function (n) { say('#jd-msg', n ? n + ' shift disalin.' : 'Tidak ada shift baru untuk disalin.'); return LOAD.jadwal(dari); })
+  stok('salinJadwal', { dari: dari }).then(function (r) {
+    say('#jd-msg', (r.disalin ? r.disalin + ' shift disalin.' : 'Tidak ada shift baru untuk disalin.') + (r.dilewati ? ' ' + r.dilewati + ' dilewati (sudah ada, bentrok, atau orangnya nonaktif).' : ''));
+    return LOAD.jadwal(dari);
+  })
     .catch(function (e) { say('#jd-msg', errText(e), true); })
     .then(function () { b.disabled = false; });
 };
@@ -576,7 +575,13 @@ LOAD.tim = function () {
     gambarTim();
   }).catch(function (e) { $('#tm-list').innerHTML = '<div class="empty err">' + esc(errText(e)) + '</div>'; });
 };
-function karyawanDari(nama) { var n = String(nama).trim().toLowerCase(); return TIM.karyawan.filter(function (k) { return String(k.nama).trim().toLowerCase() === n; })[0]; }
+function karyawanDari(u) {
+  var k = TIM.karyawan.filter(function (x) { return x.user_id && x.user_id === u.user_id; })[0];
+  if (k) return k;
+  var n = String(u.name).trim().toLowerCase(), sama = TIM.karyawan.filter(function (x) { return !x.user_id && String(x.nama).trim().toLowerCase() === n; });
+  return sama.length === 1 ? sama[0] : null;
+}
+function opsiTaut() { return TIM.karyawan.filter(function (x) { return !x.user_id; }); }
 function gambarTim() {
   var urut = TIM.akun.slice().sort(function (a, b) { return (b.active - a.active) || a.name.localeCompare(b.name); });
   $('#tm-list').innerHTML = urut.map(function (u) {
@@ -591,22 +596,24 @@ $('#tm-list').addEventListener('toggle', function (ev) {
   isiOrang(d);
 }, true);
 function isiOrang(d) {
-  var u = TIM.akun.filter(function (x) { return x.user_id === d.getAttribute('data-uid'); })[0], k = karyawanDari(u.name);
+  var u = TIM.akun.filter(function (x) { return x.user_id === d.getAttribute('data-uid'); })[0], k = karyawanDari(u);
   var saya = u.user_id === ME.user_id;
   var peranOpt = Object.keys(PERAN).map(function (r) { return '<option value="' + r + '"' + (r === u.role ? ' selected' : '') + '>' + PERAN[r] + '</option>'; }).join('');
   var izin = u.role === 'owner' ? '<p class="muted">Owner selalu boleh semua fitur.</p>' : TIM.fitur.filter(function (f) { return !f.tetap; }).map(function (f) {
     return '<label class="check"><input type="checkbox" value="' + f.key + '"' + ((u.izin || []).indexOf(f.key) >= 0 ? ' checked' : '') + '> ' + esc(f.label) + '</label>';
   }).join('');
   var gaji = !TIM.keuOk ? '<p class="muted">Data gaji tidak terbaca dari Keuangan.</p>' :
-    '<div class="grid2"><div class="field"><label>Gaji pokok per bulan (Rp)</label><input data-f="gaji" inputmode="numeric" value="' + (k ? k.gaji_pokok : '') + '"></div>' +
-    '<div class="field"><label>Tarif lembur per jam (Rp)</label><input data-f="lembur" inputmode="numeric" value="' + (k ? k.tarif_lembur_jam : '') + '"></div></div>' +
-    (k ? '' : '<div class="field"><label>PIN absen (4–6 angka, untuk absen tanpa HP)</label><input data-f="pinabsen" inputmode="numeric" maxlength="6" autocomplete="off"></div><p class="muted">Belum ada data gaji untuk nama ini.</p>') +
+    '<div class="grid2"><div class="field"><label>Gaji pokok per bulan (Rp)</label><input data-f="gaji" aria-label="Gaji pokok per bulan" inputmode="numeric" value="' + (k ? k.gaji_pokok : '') + '"></div>' +
+    '<div class="field"><label>Tarif lembur per jam (Rp)</label><input data-f="lembur" aria-label="Tarif lembur per jam" inputmode="numeric" value="' + (k ? k.tarif_lembur_jam : '') + '"></div></div>' +
+    (k && !k.user_id ? '<p class="muted">Data gaji ditemukan dengan nama yang sama. Simpan gaji untuk menautkannya ke akun ini.</p>' : '') +
+    (!k && opsiTaut().length ? '<div class="field"><label>Atau tautkan data gaji yang sudah ada</label><div class="row-actions"><select data-f="taut" aria-label="Data gaji yang ditautkan" style="max-width:240px"><option value="">Pilih nama…</option>' + opsiTaut().map(function (x) { return '<option value="' + esc(x.karyawan_id) + '">' + esc(x.nama) + '</option>'; }).join('') + '</select><button class="btn sm quiet" data-aksi="taut">Tautkan</button></div></div>' : '') +
+    (k ? '' : '<div class="field"><label>PIN absen (4–6 angka, untuk absen tanpa HP)</label><input data-f="pinabsen" aria-label="PIN absen" inputmode="numeric" maxlength="6" autocomplete="off"></div><p class="muted">Belum ada data gaji untuk nama ini.</p>') +
     '<button class="btn sm" data-aksi="gaji">Simpan gaji</button>';
   d.querySelector('[data-isi]').innerHTML =
-    '<div class="sect"><b>Peran</b><div class="row-actions"><select data-f="peran" style="max-width:240px"' + (saya ? ' disabled' : '') + '>' + peranOpt + '</select>' + (saya ? '' : '<button class="btn sm quiet" data-aksi="peran">Simpan peran</button>') + '</div>' + (saya ? '<p class="muted">Peran akun sendiri tidak bisa diubah.</p>' : '') + '</div>' +
+    '<div class="sect"><b>Peran</b><div class="row-actions"><select data-f="peran" aria-label="Peran" style="max-width:240px"' + (saya ? ' disabled' : '') + '>' + peranOpt + '</select>' + (saya ? '' : '<button class="btn sm quiet" data-aksi="peran">Simpan peran</button>') + '</div>' + (saya ? '<p class="muted">Peran akun sendiri tidak bisa diubah.</p>' : '') + '</div>' +
     (u.role === 'staff' ? '<div class="sect"><b>Tim</b><div class="seg" role="group" aria-label="Tim"><button type="button" data-tim="FOH" aria-pressed="' + (u.tim === 'FOH') + '">FOH</button><button type="button" data-tim="BOH" aria-pressed="' + (u.tim === 'BOH') + '">BOH</button></div></div>' : '') +
-    '<div class="sect"><b>Gmail</b><div class="row-actions"><input data-f="email" type="email" value="' + esc(u.email) + '" style="max-width:320px"><button class="btn sm quiet" data-aksi="email">Simpan Gmail</button></div></div>' +
-    '<div class="sect"><b>Reset PIN</b><p class="muted" style="margin-top:0">PIN tidak bisa dilihat. Buat PIN baru lalu berikan langsung ke orangnya.</p><div class="row-actions"><input data-f="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 angka" style="max-width:160px"><button class="btn sm quiet" data-aksi="pin">Ganti PIN</button></div></div>' +
+    '<div class="sect"><b>Gmail</b><div class="row-actions"><input data-f="email" aria-label="Gmail" type="email" value="' + esc(u.email) + '" style="max-width:320px"><button class="btn sm quiet" data-aksi="email">Simpan Gmail</button></div></div>' +
+    '<div class="sect"><b>Reset PIN</b><p class="muted" style="margin-top:0">PIN tidak bisa dilihat. Buat PIN baru lalu berikan langsung ke orangnya.</p><div class="row-actions"><input data-f="pin" aria-label="PIN baru" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 angka" style="max-width:160px"><button class="btn sm quiet" data-aksi="pin">Ganti PIN</button></div></div>' +
     '<div class="sect"><b>Gaji</b>' + gaji + '</div>' +
     (u.role === 'owner' ? '' : '<div class="sect"><b>Izin aplikasi Stok</b><p class="muted" style="margin-top:0">Centang sama dengan aturan ' + (u.role === 'staff' ? u.tim : 'Manager') + ' kecuali diubah di sini.</p><div data-izin>' + izin + '</div><button class="btn sm quiet" data-aksi="izin">Simpan izin</button></div>') +
     '<div class="sect"><b>Akses</b><div class="row-actions">' + (saya ? '' : '<button class="btn sm ' + (u.active ? 'danger' : '') + '" data-aksi="aktif">' + (u.active ? 'Nonaktifkan akun' : 'Aktifkan lagi') + '</button>') +
@@ -631,9 +638,13 @@ $('#tm-list').addEventListener('click', function (ev) {
     if (a === 'pin') kerja = stok('setUserPin', { user_id: u.user_id, pin: f('pin').value }).then(function () { f('pin').value = ''; return 'PIN baru tersimpan. Berikan langsung ke ' + u.name + '.'; });
     if (a === 'izin') kerja = stok('setUserIzin', { user_id: u.user_id, allow: $$('[data-izin] input:checked', d).map(function (x) { return x.value; }) }).then(function () { return 'Izin disimpan.'; });
     if (a === 'gaji') {
-      var k = karyawanDari(u.name);
-      kerja = keu('simpanKaryawan', { karyawan_id: k ? k.karyawan_id : '', nama: k ? k.nama : u.name, gaji_pokok: angka(f('gaji').value), tarif_lembur_jam: angka(f('lembur').value), aktif: u.active, pin: k ? '' : (f('pinabsen') || {}).value })
+      var k = karyawanDari(u);
+      kerja = keu('simpanKaryawan', { karyawan_id: k ? k.karyawan_id : '', user_id: u.user_id, nama: k ? k.nama : u.name, gaji_pokok: angka(f('gaji').value), tarif_lembur_jam: angka(f('lembur').value), aktif: u.active, pin: k ? '' : (f('pinabsen') || {}).value })
         .then(function () { return 'Gaji disimpan.'; });
+    }
+    if (a === 'taut') {
+      if (!f('taut').value) { say(msg, 'Pilih nama data gaji dulu.', true); return; }
+      kerja = keu('tautkanKaryawan', { karyawan_id: f('taut').value, user_id: u.user_id }).then(function () { return 'Data gaji tertaut ke akun ' + u.name + '.'; });
     }
     if (a === 'aktif') {
       if (u.active && !confirm('Nonaktifkan akun ' + u.name + '? ' + u.name + ' tidak bisa masuk sampai diaktifkan lagi.')) return;
@@ -641,13 +652,10 @@ $('#tm-list').addEventListener('click', function (ev) {
     }
     if (a === 'hapus') {
       if (!confirm('Hapus ' + u.name + ' selamanya?\n\nAkun, data gaji, dan jadwal mulai hari ini akan dihapus dan tidak bisa dikembalikan. Riwayat absen, slip gaji, dan kasbon tetap ada.')) return;
-      var kh = karyawanDari(u.name);
       btn.disabled = true; say(msg, 'Menghapus…');
-      stok('deleteUser', { user_id: u.user_id }).then(function (r) {
-        return (kh ? keu('hapusKaryawan', { karyawan_id: kh.karyawan_id }).then(function () { return ''; }, function (e) { return ' Data gaji belum terhapus: ' + errText(e); }) : Promise.resolve('')).then(function (g) {
-          return LOAD.tim().then(function () {
-            $('#tm-list').insertAdjacentHTML('afterbegin', '<p class="' + (g ? 'err' : 'ok') + '" role="status">' + esc(u.name + ' sudah dihapus' + (r.jadwal_batal ? ', ' + r.jadwal_batal + ' shift dibatalkan' : '') + '.' + g) + '</p>');
-          });
+      keu('hapusOrang', { user_id: u.user_id }).then(function (r) {
+        return LOAD.tim().then(function () {
+          $('#tm-list').insertAdjacentHTML('afterbegin', '<p class="ok" role="status">' + esc(u.name + ' sudah dihapus' + (r.jadwal_batal ? ', ' + r.jadwal_batal + ' shift dibatalkan' : '') + '.') + '</p>');
         });
       }).catch(function (e) { say(msg, errText(e), true); btn.disabled = false; });
       ev.preventDefault(); return;
@@ -674,19 +682,9 @@ $('#tm-form').onsubmit = function (ev) {
   ev.preventDefault();
   var b = this.querySelector('[type=submit]'), nama = $('#tm-nama').value.trim(), role = $('#tm-peran').value, pin = $('#tm-pin').value;
   b.disabled = true; say('#tm-fmsg', 'Menyimpan…');
-  stok('addUser', { name: nama, role: role, email: $('#tm-email').value, pin: pin }).then(function () {
-    return stok('getTim').then(function (list) {
-      var baru = list.filter(function (x) { return x.name === nama; }).pop();
-      var langkah = [];
-      if (baru && role === 'staff' && $('#tm-tim').value === 'BOH') langkah.push(stok('setUserTim', { user_id: baru.user_id, tim: 'BOH' }));
-      if (role !== 'keuangan' && !karyawanDari(nama)) langkah.push(keu('simpanKaryawan', { nama: nama, gaji_pokok: angka($('#tm-gaji').value), tarif_lembur_jam: angka($('#tm-lembur').value), aktif: true, pin: pin })
-        .catch(function (e) { return { gagal: errText(e) }; }));
-      return Promise.all(langkah);
-    });
-  }).then(function (r) {
-    var g = (r || []).filter(function (x) { return x && x.gagal; })[0];
+  keu('tambahOrang', { nama: nama, peran: role, tim: $('#tm-tim').value, email: $('#tm-email').value, pin: pin, gaji_pokok: angka($('#tm-gaji').value), tarif_lembur_jam: angka($('#tm-lembur').value) }).then(function () {
     $('#tm-form').reset(); $('#tm-tim-f').hidden = false; $('#tm-form').hidden = true; say('#tm-fmsg', '');
-    return LOAD.tim().then(function () { if (g) $('#tm-list').insertAdjacentHTML('beforebegin', '<p class="err">' + esc(nama) + ' sudah bisa masuk, tetapi data gaji belum tersimpan: ' + esc(g.gagal) + '</p>'); });
+    return LOAD.tim().then(function () { $('#tm-list').insertAdjacentHTML('afterbegin', '<p class="ok" role="status">' + esc(nama) + ' sudah ditambahkan dan bisa masuk.</p>'); });
   }).catch(function (e) { say('#tm-fmsg', errText(e), true); }).then(function () { b.disabled = false; });
 };
 
@@ -766,12 +764,13 @@ LOAD.absensi = function () {
   keu('listAbsensi', { ym: $('#ab-bulan').value }).then(function (rows) {
     var per = {};
     rows.forEach(function (r) { (per[r.nama] = per[r.nama] || []).push(r); });
+    var nTelat = function (l) { return l.filter(function (r) { return r.terlambat; }).length; };
     var maks = Math.max.apply(null, [1].concat(Object.keys(per).map(function (n) { return per[n].reduce(function (s, r) { return s + r.menit_kerja; }, 0); })));
     $('#ab-list').innerHTML = Object.keys(per).sort().map(function (n) {
       var list = per[n], menit = list.reduce(function (s, r) { return s + r.menit_kerja; }, 0), hari = {};
       list.forEach(function (r) { hari[r.tanggal] = 1; });
-      var detail = list.map(function (r) { return '<tr><td>' + esc(labelHari(r.tanggal)) + '</td><td>' + esc(r.jam_masuk) + '–' + esc(r.jam_keluar || '…') + '</td><td class="r">' + (r.menit_kerja ? Math.floor(r.menit_kerja / 60) + ' j ' + (r.menit_kerja % 60) + ' m' : (r.jam_keluar ? '0' : '<span class="tag soon">Belum keluar</span>')) + '</td></tr>'; }).join('');
-      return '<details><summary class="item" style="cursor:pointer;list-style:none"><div>' + orang(n, Object.keys(hari).length + ' hari kerja') + '<div class="ab-bar" aria-hidden="true"><i style="width:' + Math.round(menit / maks * 100) + '%"></i></div></div><span class="shift-time">' + Math.floor(menit / 60) + ' jam ' + (menit % 60) + ' m</span></summary>' +
+      var detail = list.map(function (r) { return '<tr><td>' + esc(labelHari(r.tanggal)) + '</td><td>' + esc(r.jam_masuk) + '–' + esc(r.jam_keluar || '…') + (r.shift ? '<div class="muted">Shift ' + esc(r.shift) + '</div>' : '') + '</td><td>' + (r.terlambat ? '<span class="tag due">Telat ' + r.telat_menit + ' mnt</span>' : '') + '</td><td class="r">' + (r.menit_kerja ? Math.floor(r.menit_kerja / 60) + ' j ' + (r.menit_kerja % 60) + ' m' : (r.jam_keluar ? '0' : '<span class="tag soon">Belum keluar</span>')) + '</td></tr>'; }).join('');
+      return '<details><summary class="item" style="cursor:pointer;list-style:none"><div>' + orang(n, Object.keys(hari).length + ' hari kerja' + (nTelat(list) ? ' · ' + nTelat(list) + '× terlambat' : '')) + '<div class="ab-bar" aria-hidden="true"><i style="width:' + Math.round(menit / maks * 100) + '%"></i></div></div><span class="shift-time">' + Math.floor(menit / 60) + ' jam ' + (menit % 60) + ' m</span></summary>' +
         '<div class="table-wrap"><table><tbody>' + detail + '</tbody></table></div></details>';
     }).join('') || '<div class="empty">Belum ada absen bulan ini.</div>';
   }).catch(function (e) { $('#ab-list').innerHTML = '<div class="empty err">' + esc(errText(e)) + '</div>'; });
