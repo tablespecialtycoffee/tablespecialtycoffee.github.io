@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#302C2B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -150,6 +150,11 @@ footer{margin-top:28px;text-align:center;color:var(--soft);font-size:13px}
 .apps.solo{grid-template-columns:minmax(0,1fr)}
 .apps.solo .app{min-height:120px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* HP: pas di layar, tidak zoom sendiri saat mengetik (iPhone zoom bila huruf kotak isian < 16px) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,video,canvas,svg{max-width:100%}
+@media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>
