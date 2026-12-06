@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#302C2B">
 <title>Table Coffee Orang &amp; Shift</title>
@@ -290,6 +290,11 @@ td.c input{width:22px;height:22px;min-height:0;accent-color:var(--bean)}
 #membuka span.sp{width:34px;height:34px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:putar .8s linear infinite}
 @keyframes putar{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* HP: pas di layar, tidak zoom sendiri saat mengetik (iPhone zoom bila huruf kotak isian < 16px) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,video,canvas,svg{max-width:100%}
+@media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>
