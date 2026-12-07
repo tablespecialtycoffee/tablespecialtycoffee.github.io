@@ -156,6 +156,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
+<script src="https://tablespecialtycoffee.github.io/cepat.js?v=1"></script>
 </head>
 <body>
 <main class="gate" id="gate" aria-labelledby="g-word">
@@ -205,6 +206,8 @@ img,video,canvas,svg{max-width:100%}
     <div class="status" id="status"></div>
     <button class="out" id="gpin-buka" type="button" style="margin-top:12px">Ganti PIN</button>
   </header>
+
+  <div id="segar" style="margin-top:12px"></div>
 
   <form class="card gpin" id="gpin" hidden novalidate aria-labelledby="gpin-h">
     <h2 id="gpin-h" style="margin-top:0">Ganti PIN</h2>
@@ -325,7 +328,17 @@ img,video,canvas,svg{max-width:100%}
   if (!deviceId) { deviceId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sset('local', 'tc_device', deviceId); }
   var S = { token: sget('local', 'tc_token'), user: null, ticket: null };
 
+  var C = window.TCCepat;   // data dari HP dulu (cepat.js); tanpa itu semua tetap lewat server
   function api(action, data) {
+    if (!C) return apiServer(action, data);
+    return C.bungkus('stok', action, data, function () {
+      return apiServer(action, data).catch(function (e) {   // sesi 6 jam habis: buka lagi dengan tanda HP, sekali
+        if (e.code !== 'SESSION' || !S.user) throw e;
+        return C.sesiBaru().then(function (d) { S.token = d.token; return apiServer(action, data); });
+      });
+    });
+  }
+  function apiServer(action, data) {
     var body = JSON.stringify({ action: action, payload: Object.assign({ token: S.token }, data || {}) });
     return fetch(API, { method: 'POST', body: body, credentials: 'omit' })
       .catch(function () { throw new Error('Koneksi gagal. Periksa internet lalu coba lagi.'); })
@@ -366,8 +379,10 @@ img,video,canvas,svg{max-width:100%}
   }
   function masukSelesai(d) {
     if (d.trust) sset('local', 'tc_trust_' + d.user.user_id, d.trust);
+    sset('local', 'tc_last_user', d.user.user_id);
     if (d.token) { S.token = d.token; sset('local', 'tc_token', d.token); }
     S.user = d.user;
+    if (C) C.saya('whoami', d.user);
     if (keTujuan()) return;
     bukaBeranda();
   }
@@ -420,7 +435,8 @@ img,video,canvas,svg{max-width:100%}
   $('g-back').addEventListener('click', function () { bukaMasuk(''); });
 
   $('logout').addEventListener('click', function () {
-    if (!confirm('Keluar dari HP ini? Masuk lagi nanti perlu PIN dan kode email.')) return;
+    if (!confirm('Keluar dari HP ini? Masuk lagi nanti perlu PIN dan kode email.' + (C ? C.teksKeluar() : ''))) return;
+    if (C) C.keluar();
     var t = S.token, uid = sget('local', 'tc_last_user');
     if (uid) sset('local', 'tc_trust_' + uid, null);   // Keluar = HP ini lupa; masuk lagi perlu PIN + kode email
     sset('local', 'tc_token', null);
@@ -453,6 +469,7 @@ img,video,canvas,svg{max-width:100%}
 
   // ================= BERANDA SESUAI PERAN =================
   function bukaBeranda() {
+    if (C) C.layar('beranda');
     var u = S.user, keu = u.role === 'keuangan', mgr = u.role === 'manager' || u.role === 'owner' || keu, izin = u.izin || [];
     var tim = u.role === 'staff' && u.kelompok ? u.kelompok.toUpperCase() : '';
     if (window.TCDock) TCDock.peran(u.role);
@@ -482,13 +499,23 @@ img,video,canvas,svg{max-width:100%}
     }).catch(gagal);
   }
   // sesi berakhir di server (mis. dikeluarkan owner): kembali ke layar masuk
-  function gagal(e) { if (e.code === 'NEED_LOGIN' || e.code === 'AUTH') { sset('local', 'tc_token', null); mulai(); } }
+  function gagal(e) { if (e.code === 'NEED_LOGIN' || e.code === 'AUTH' || e.code === 'SESSION') { sset('local', 'tc_token', null); mulai(); } }
 
   function mulai() {
     tampil('wait');
     S.token = sget('local', 'tc_token');
-    var cek = S.token ? api('whoami').then(function (d) { S.user = d.user; if (!keTujuan()) bukaBeranda(); }) : Promise.reject();
-    cek.catch(function () {
+    var dariHp = null;
+    var cek = S.token ? (C ? C.saya('whoami') : Promise.resolve(null)).then(function (u) {
+      if (u) { dariHp = JSON.stringify(u); S.user = u; if (keTujuan()) return; bukaBeranda(); }   // langsung terbuka; akun diperiksa di belakang
+      return api('whoami').then(function (d) {
+        if (C) C.saya('whoami', d.user);
+        if (JSON.stringify(d.user) === dariHp) return;
+        S.user = d.user; if (!keTujuan()) bukaBeranda();
+      });
+    }) : Promise.reject();
+    cek.catch(function (e) {
+      if (dariHp && C.jaringan(e)) return;   // tanpa internet: tetap tampil dengan data HP
+      if (C && S.token) C.saya('whoami', null);
       S.token = null; sset('local', 'tc_token', null);
       var uid = sget('local', 'tc_last_user'), trust = uid && sget('local', 'tc_trust_' + uid);
       if (!trust) { bukaMasuk(''); return; }
@@ -505,6 +532,7 @@ img,video,canvas,svg{max-width:100%}
     render();
   }).catch(function () {});
   window.TC = { mulai: mulai };
+  if (C) C.atur({ tempat: function () { return $('home').hidden ? null : $('segar'); }, ulang: bukaBeranda, kotor: function () { return !$('gpin').hidden; } });
   mulai();
 
   // Tombol "Pasang di layar utama" (Android/Chrome). iPhone: Bagikan › Tambah ke Layar Utama.
