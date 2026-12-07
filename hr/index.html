@@ -442,7 +442,7 @@ img,video,canvas,svg{max-width:100%}
     <div class="msg" id="jd-msg" aria-live="polite"></div>
     <div id="jd-body"></div>
     <form class="panel" id="jd-form" hidden>
-      <h2 id="jd-form-t">Tambah shift</h2>
+      <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between"><h2 id="jd-form-t">Tambah shift</h2><button class="btn danger" type="button" id="jd-hapus" style="flex:none" hidden>Hapus shift</button></div>
       <input type="hidden" id="jd-id">
       <div class="grid2">
         <div class="field"><label for="jd-user">Orang</label><select id="jd-user" required></select></div>
@@ -452,7 +452,7 @@ img,video,canvas,svg{max-width:100%}
       </div>
       <div class="field"><span class="muted">Jam cepat:</span> <span class="row-actions" style="display:inline-flex;gap:6px;vertical-align:middle" id="jd-cepat"></span></div>
       <div class="field"><label for="jd-cat">Catatan (boleh kosong)</label><input id="jd-cat" maxlength="100" placeholder="contoh: buka toko"></div>
-      <div class="row-actions"><button class="btn" type="submit">Simpan shift</button><button class="btn quiet" type="button" id="jd-batal">Batal</button><button class="btn danger" type="button" id="jd-hapus" hidden>Hapus shift</button></div>
+      <div class="row-actions"><button class="btn" type="submit">Simpan shift</button><button class="btn quiet" type="button" id="jd-batal">Batal</button></div>
       <div class="msg" id="jd-fmsg" aria-live="polite"></div>
     </form>
   </section>
@@ -1041,18 +1041,40 @@ function pakaiJadwal(list) {
   gambarJadwal();
   return siap;
 }
+// Orang di jadwal bisa tidak ada di daftar staf (contoh: akun yang berperan owner); ambil dari shift-nya.
+function orangJadwal(uid) {
+  var sama = function (x) { return x.user_id === uid; };
+  return JD.data.staf.filter(sama)[0] || JD.data.jadwal.filter(sama)[0] || null;
+}
+var KIRIMAN = {};   // shift yang masih dikirim: id sementara -> janji jawaban server
 function simpanShift(data) {
-  var u = JD.data.staf.filter(function (x) { return x.user_id === data.user_id; })[0] || {}, nama = u.nama || '';
+  var u = orangJadwal(data.user_id) || {}, nama = u.nama || '';
   return latar('saveJadwal', data, 'Shift ' + nama + ' ' + FMT_PENDEK.format(dariYmd(data.tanggal))).then(function (r) {
     if (!C) return LOAD.jadwal();
-    var baru = { jadwal_id: 'KIRIM-' + r.id, tanggal: data.tanggal, user_id: data.user_id, nama: nama, kelompok: u.kelompok || '', mulai: data.mulai, selesai: data.selesai, catatan: data.catatan || '' };
+    var sem = 'KIRIM-' + r.id;
+    KIRIMAN[sem] = r.hasil.then(function (d) {   // pakai id asli begitu server menjawab, tanpa menggambar ulang
+      JD.data.jadwal.forEach(function (s) { if (s.jadwal_id === sem) s.jadwal_id = d.jadwal_id; });
+      $$('#jd-body [data-id="' + sem + '"]').forEach(function (b) { b.setAttribute('data-id', d.jadwal_id); });
+      return d.jadwal_id;
+    });
+    KIRIMAN[sem].catch(function () {});
+    var baru = { jadwal_id: sem, tanggal: data.tanggal, user_id: data.user_id, nama: nama, kelompok: u.kelompok || '', mulai: data.mulai, selesai: data.selesai, catatan: data.catatan || '' };
     return pakaiJadwal(JD.data.jadwal.filter(function (s) { return s.jadwal_id !== data.jadwal_id; }).concat(JD.data.hari.indexOf(data.tanggal) >= 0 ? [baru] : []));
   });
 }
 function bukaShift(s, tgl, uid) {
-  if (s && /^KIRIM-/.test(s.jadwal_id)) { say('#jd-msg', 'Shift ini masih dikirim. Coba lagi beberapa detik lagi.', true); return; }
-  var f = $('#jd-form');
-  $('#jd-user').innerHTML = JD.data.staf.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc(u.nama) + (u.kelompok ? ' (' + u.kelompok.toUpperCase() + ')' : '') + '</option>'; }).join('');
+  var minta = bukaShift.minta = {};
+  if (s && /^KIRIM-/.test(s.jadwal_id)) {
+    var j = KIRIMAN[s.jadwal_id], minggu = JD.dari;
+    C.toast(j ? 'Shift ini masih dikirim. Nanti terbuka sendiri.' : 'Shift ini masih dikirim. Coba lagi beberapa detik lagi.');
+    if (j) j.then(function (id) {
+      if (bukaShift.minta === minta && JD.dari === minggu && $('#jd-body').offsetParent) bukaShift(Object.assign({}, s, { jadwal_id: id }));
+    }, function () {});
+    return;
+  }
+  var f = $('#jd-form'), org = orangJadwal(s ? s.user_id : uid), staf = JD.data.staf;
+  if (org && staf.indexOf(org) < 0) staf = staf.concat([org]);
+  $('#jd-user').innerHTML = staf.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc(u.nama) + (u.kelompok ? ' (' + u.kelompok.toUpperCase() + ')' : '') + '</option>'; }).join('');
   $('#jd-form-t').textContent = s ? 'Ubah shift ' + s.nama + ' · ' + labelHari(s.tanggal) : 'Tambah shift';
   $('#jd-id').value = s ? s.jadwal_id : '';
   if (s) $('#jd-user').value = s.user_id; else if (uid) $('#jd-user').value = uid;
@@ -1078,9 +1100,10 @@ $('#jd-form').onsubmit = function (ev) {
     .then(function () { b.disabled = false; });
 };
 $('#jd-hapus').onclick = function () {
-  var nama = $('#jd-user').selectedOptions[0].textContent;
-  if (!confirm('Hapus shift ' + nama + ' tanggal ' + labelHari($('#jd-tgl').value) + '?')) return;
-  var id = $('#jd-id').value;
+  var id = $('#jd-id').value, s = JD.data.jadwal.filter(function (x) { return x.jadwal_id === id; })[0];
+  if (!s) { $('#jd-form').hidden = true; say('#jd-msg', 'Shift ini sudah tidak ada di jadwal.'); return; }
+  var nama = s.nama;   // yang tersimpan, bukan isian form yang mungkin sedang diubah
+  if (!confirm('Hapus shift ' + nama + ', ' + labelHari(s.tanggal) + ' ' + s.mulai + '–' + s.selesai + '?')) return;
   latar('hapusJadwal', { jadwal_id: id }, 'Hapus shift ' + nama).then(function () {
     say('#jd-msg', 'Shift dihapus.');
     if (!C) return LOAD.jadwal();
