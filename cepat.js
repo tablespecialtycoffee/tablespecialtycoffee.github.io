@@ -58,7 +58,7 @@
       return aksi === 'saveCount' && bAksi === 'getCountList' && bKunci.indexOf(JSON.stringify(String((data || {}).location || ''))) >= 0;
     }
     if (server === bServer) return true;
-    return server === 'stok' && bServer === 'keu' ? !!BON_KEU[bAksi] || bAksi === 'hariIniHR' : server === 'keu' && bServer === 'stok' && (bAksi === 'getTim' || bAksi === 'listBons' || bAksi === 'getJadwal');
+    return server === 'stok' && bServer === 'keu' ? !!BON_KEU[bAksi] || bAksi === 'hariIniHR' : server === 'keu' && bServer === 'stok' && (aksi === 'simpanBonDetail' || bAksi === 'getTim' || bAksi === 'listBons' || bAksi === 'getJadwal');
   }
 
   // ---------- gudang kecil di HP (IndexedDB) ----------
@@ -302,10 +302,11 @@
   }
   function beres(a, isi, d) {
     a.status = 'selesai'; a.pesan = pesan(a, d); a.selesai = Date.now();
+    if (a.aksi === 'kirimBonStaf') a.bon = d.dikirim_stok ? (d.hutang && d.hutang.bon_id) || '' : d.bon_id || '';   // nomor bon di Keuangan, untuk layar konfirmasi
     return basi(a.server, a.aksi, isi).then(function () {
       return tx(['antre', 'isi'], 'readwrite', function (s) { s('isi').delete(a.id); if (a.lajur === 'bon') s('antre').put(a, a.id); else s('antre').delete(a.id); });
     }).then(muatAntre).then(function () {
-      if (a.lajur === 'bon' || a.aksi === 'salinJadwal' || a.aksi === 'ajukanCuti') toast(a.pesan);
+      if ((a.lajur === 'bon' && !(CFG.tungguBon && CFG.tungguBon(a.id))) || a.aksi === 'salinJadwal' || a.aksi === 'ajukanCuti') toast(a.pesan);
       if (HASIL[a.id]) { HASIL[a.id].ok(d); delete HASIL[a.id]; }
       segarkanKena(a);
     });
@@ -322,7 +323,7 @@
       if (a.aksi === 'uploadBon' || d.dikirim_stok) {
         var n = a.aksi === 'uploadBon' ? d.lines : d.baris, c = a.aksi === 'uploadBon' ? d.matched : d.cocok, tot = a.aksi === 'uploadBon' ? d.bon_total : d.total_terbaca;
         return 'Bon terkirim: ' + (n || 0) + ' barang terbaca, ' + (c || 0) + ' cocok otomatis' + (tot ? ', total ' + rp(tot) : '') + '. ' +
-          (d.hutang && d.hutang.status === 'BELUM_DIBAYAR' ? 'Sudah masuk Bon & hutang. ' : '') + 'Manager mengecek barangnya di Stok › Barang Masuk.' +
+          (d.hutang && d.hutang.status === 'BELUM_DIBAYAR' ? 'Sudah masuk Bon & hutang. ' : '') + 'Stok bertambah setelah bon dikonfirmasi manager.' +
           (d.peringatan || d.warning ? ' Catatan: ' + (d.peringatan || d.warning) : '');
       }
       return 'Bon terkirim' + (d.total_rp ? ', total ' + rp(d.total_rp) : '') + '. ' + (d.status === 'BELUM_DIBAYAR' ? 'Sudah masuk Bon & hutang.' : 'Menunggu dicek manager di Bon & hutang.') + (d.peringatan ? ' Catatan: ' + d.peringatan : '');
@@ -332,6 +333,10 @@
     return a.label + ' tersimpan.';
   }
   function cobaLagi(id) { var a = ANTRE.filter(function (x) { return x.id === id; })[0]; if (!a) return; a.status = 'antre'; a.nanti = 0; a.coba = 0; a.dibuat = Math.max(a.dibuat, Date.now() - 3600000); catat(a).then(function () { dorong(a.lajur); }); }
+  function bonDicek(bonId, batal) {   // bon dari HP ini sudah dikonfirmasi / dibatalkan
+    var l = ANTRE.filter(function (a) { return a.bon === bonId && !a.dicek; });
+    return Promise.all(l.map(function (a) { a.dicek = batal ? 'batal' : true; return catat(a); }));
+  }
   function hapus(id) { return tx(['antre', 'isi'], 'readwrite', function (s) { s('antre').delete(id); s('isi').delete(id); }).then(muatAntre); }
   function belum(lajur) { return ANTRE.filter(function (a) { return a.status !== 'selesai' && (!lajur || a.lajur === lajur); }); }
 
@@ -398,10 +403,14 @@
     var k = a.status === 'gagal' ? 'bad' : a.status === 'selesai' ? 'ok' : '';
     return '<div class="tcc-it"><b>' + esc(a.label) + '</b> <span style="color:var(--c-soft)">' + esc(jam(a.dibuat)) + '</span><p class="' + k + '">' +
       esc(a.status === 'kirim' ? 'Sedang dikirim…' : a.status === 'antre' ? a.pesan || 'Menunggu giliran.' : a.status === 'gagal' ? 'Gagal: ' + a.pesan : a.pesan) + '</p>' +
-      (a.status === 'gagal' || (a.status === 'antre' && a.coba) ? '<div><button type="button" data-ulang="' + esc(a.id) + '">Coba lagi</button><button type="button" data-hapus="' + esc(a.id) + '">Hapus</button></div>' : '') + '</div>';
+      (a.status === 'gagal' || (a.status === 'antre' && a.coba) ? '<div><button type="button" data-ulang="' + esc(a.id) + '">Coba lagi</button><button type="button" data-hapus="' + esc(a.id) + '">Hapus</button></div>' : '') +
+      (a.status === 'selesai' && a.bon && !a.dicek && CFG.bukaBon && CFG.bukaBon() ? '<div><button type="button" data-cekbon="' + esc(a.bon) + '">Cek dan konfirmasi</button></div>' : '') +
+      (a.dicek ? '<p class="ok">' + (a.dicek === 'batal' ? 'Bon dibatalkan.' : 'Sudah dikonfirmasi.') + '</p>' : '') + '</div>';
   }
   function klikAntre(e) {
     var u = e.target.closest('[data-ulang]'), h = e.target.closest('[data-hapus]');
+    var c = e.target.closest('[data-cekbon]');
+    if (c && CFG.bukaBon) CFG.bukaBon(c.getAttribute('data-cekbon'));
     if (u) cobaLagi(u.getAttribute('data-ulang'));
     if (h && confirm('Hapus kiriman ini dari HP? Yang belum terkirim tidak bisa dikembalikan.')) hapus(h.getAttribute('data-hapus'));
   }
@@ -470,7 +479,7 @@
 
   window.TCCepat = {
     atur: function (c) { CFG = c; stLama = ''; gambar(); gambarAntre(); bangun(); },
-    layar: layar, bungkus: bungkus, ubah: ubah, antre: antre, belum: belum, hapus: hapus, perbarui: perbarui, toast: toast,
+    layar: layar, bungkus: bungkus, ubah: ubah, antre: antre, belum: belum, hapus: hapus, perbarui: perbarui, toast: toast, bonDicek: bonDicek, gambar: gambarAntre,
     saya: saya, keluar: keluar, teksKeluar: teksKeluar, sesiBaru: sesiBaru, jaringan: jaringan, sesiHabis: sesiHabis, kunci: kunci, intip: function (s, a, d) { return uid() ? ambilData(kunci(s, a, d)).then(function (e) { return e ? JSON.parse(e.json) : null; }) : Promise.resolve(null); }
   };
   // bersih-bersih: data lama dan riwayat bon lebih dari 7 hari
