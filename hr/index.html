@@ -206,6 +206,9 @@ button.off .plus{opacity:0;font-size:18px;line-height:1;transition:opacity .12s}
 button.off:hover .plus,button.off:focus-visible .plus,button.off[aria-expanded="true"] .plus{opacity:1}
 button.off:hover .lb,button.off:focus-visible .lb,button.off[aria-expanded="true"] .lb{display:none}
 @media (hover:none){button.off .plus{opacity:.55}button.off .lb{display:none}}
+button.off.lagi{min-height:30px;margin-top:4px;font-size:16px}
+button.off.lagi span{opacity:.55}
+button.off.lagi:hover span,button.off.lagi:focus-visible span{opacity:1}
 .qmenu{position:absolute;z-index:30;min-width:220px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
 .qmenu .qh{font-size:12px;color:var(--soft);padding:6px 10px 4px}
 .qmenu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:600}
@@ -305,6 +308,8 @@ button.off:hover .lb,button.off:focus-visible .lb,button.off[aria-expanded="true
 .gm{--gm-garis:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100%/var(--n)))}
 .gm-nm{align-self:center;padding:0 10px 0 8px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gm-row .pj-tr{height:32px;margin:0}
+.pj-tr.jalur{--tj:42px;height:calc(var(--nj)*var(--tj))}
+.gm-row .pj-tr.jalur{--tj:30px;height:calc(var(--nj)*var(--tj))}
 .gm-skala .pj-tr.jam{height:30px}
 .gm-skala .pj-tr.jam span{top:8px}
 .gm-row .pj-tr .sh{top:3px;bottom:3px;border-radius:6px;font-size:12px}
@@ -387,7 +392,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
-<script src="https://tablespecialtycoffee.github.io/cepat.js?v=1"></script>
+<script src="https://tablespecialtycoffee.github.io/cepat.js?v=2"></script>
 </head>
 <body>
 <div id="membuka" role="status" aria-live="polite"><span class="sp" aria-hidden="true"></span><span>Membuka Orang &amp; shift…</span></div>
@@ -682,6 +687,22 @@ function jenisShift(s) {
   return (lalu.length ? lalu[lalu.length - 1] : PRESET[0]).j;
 }
 function lamaShift(s) { var d = menitDari(s.selesai) - menitDari(s.mulai); return d < 0 ? d + 1440 : d; }
+// Lama kerja beberapa shift satu orang di satu hari; jam yang bersinggungan dihitung sekali.
+function lamaGabung(list) {
+  var total = 0, akhir = -1;
+  list.map(rentangMenit).sort(function (x, y) { return x.a - y.a; }).forEach(function (s) { total += Math.max(0, s.b - Math.max(s.a, akhir)); akhir = Math.max(akhir, s.b); });
+  return total;
+}
+// Shift satu orang yang jamnya bersinggungan digambar di jalur berbeda supaya dua-duanya terlihat.
+function jalurShift(list) {
+  var ujung = [];
+  list.slice().sort(function (x, y) { return x.a - y.a || x.b - y.b; }).forEach(function (s) {
+    var i = 0; while (ujung[i] > s.a) i++;
+    ujung[i] = s.b; s.jalur = i;
+  });
+  return Math.max(1, ujung.length);
+}
+function gayaJalur(s, n) { return n > 1 ? ';top:calc(' + s.jalur + '*var(--tj) + 3px);bottom:auto;height:calc(var(--tj) - 6px)' : ''; }
 function jamTeks(m) { var j = Math.floor(m / 60), r = m % 60; return j + (r ? ',' + String(Math.round(r / 6)) : '') + ' j'; }
 function blokShift(s, tag, nama) {
   var isi = (nama ? esc(nama) + '<span class="t2">' : '') + esc(s.mulai) + '–' + esc(s.selesai) + (nama ? '</span>' : '') + (s.catatan && !nama ? '<span class="nt">' + esc(s.catatan) + '</span>' : '');
@@ -799,11 +820,11 @@ function gambarJadwal(d) {
     var total = 0;
     var isi = d.hari.map(function (h) {
       var list = d.jadwal.filter(function (s) { return s.tanggal === h && s.user_id === o.id; });
-      list.forEach(function (s) { total += lamaShift(s); });
+      total += lamaGabung(list);
       var ct = (d.cuti || []).filter(function (x) { return x.tanggal === h && x.user_id === o.id; })[0];
       if (ct && ct.status === 'DISETUJUI') return '<td class="' + (h === t ? 'today ' : '') + (kurang(h) ? 'kurang' : '') + '"><div class="cutic" title="' + esc(o.nama + ': ' + (JENIS_CUTI[ct.jenis] || ct.jenis) + ', disetujui') + '">' + esc(KODE_CUTI[ct.jenis] || ct.jenis) + '</div></td>';
       var minta = ct ? '<div class="cutic minta" title="' + esc(o.nama + ' minta ' + (JENIS_CUTI[ct.jenis] || ct.jenis).toLowerCase() + ', belum diputus') + '">' + esc(KODE_CUTI[ct.jenis] || ct.jenis) + '?<small>menunggu</small></div>' : '';
-      var c = minta + list.map(function (s) { return sel(s, tag); }).join('') ||
+      var c = minta + list.map(function (s) { return sel(s, tag); }).join('') + (list.length && d.semua ? '<button class="off lagi" type="button" data-cepat="' + h + '" data-uid="' + esc(o.id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift lain untuk ' + esc(o.nama) + ' ' + esc(labelHari(h)) + '"><span aria-hidden="true">+</span></button>' : '') ||
         (d.semua ? '<button class="off" type="button" data-cepat="' + h + '" data-uid="' + esc(o.id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift ' + esc(o.nama) + ' ' + esc(labelHari(h)) + '"><span class="lb" aria-hidden="true">·</span><span class="plus" aria-hidden="true">+</span></button>' : '<span class="off">Libur</span>');
       return '<td class="' + (h === t ? 'today ' : '') + (kurang(h) ? 'kurang' : '') + '">' + (minta && !list.length ? minta : c) + '</td>';
     }).join('');
@@ -829,7 +850,8 @@ function gambarJadwal(d) {
   // ringkasan + saring (manager/owner)
   var atas = '';
   if (d.semua) {
-    var menit = d.jadwal.reduce(function (a, s) { return a + lamaShift(s); }, 0);
+    var menit = 0;
+    org.forEach(function (o) { d.hari.forEach(function (h) { menit += lamaGabung(d.jadwal.filter(function (s) { return s.tanggal === h && s.user_id === o.id; })); }); });
     var aktif = {}; d.jadwal.forEach(function (s) { aktif[s.user_id] = 1; });
     var libur = 0; org.forEach(function (o) { d.hari.forEach(function (h) { if (!perHari[h][o.id]) libur++; }); });
     var nKurang = d.hari.filter(function (h) { return Object.keys(perHari[h]).length < MIN_ORANG; }).length;
@@ -883,9 +905,10 @@ function grafikMinggu(d, HR) {
       });
       return '<div class="gm-hari' + (h === t ? ' today' : '') + '" role="group" aria-label="' + esc(labelHari(h)) + '"><button type="button" class="gm-tgl" data-rinci="' + h + '" aria-label="Buka ' + esc(labelHari(h)) + ' per jam"><span>' + HR[i] + ' ' + dariYmd(h).getDate() + '</span></button><div class="gm-isi">' +
         (baris.map(function (b) {
-          return '<div class="gm-row"><span class="gm-nm" title="' + esc(b.nama) + '">' + esc(b.nama) + '</span><div class="pj-tr"><span class="gm-arah" style="width:' + ((b.s[0].a / 60 - k.A) / k.n * 100).toFixed(3) + '%"></span>' + b.s.map(function (s) {
+          var nj = jalurShift(b.s);
+          return '<div class="gm-row"><span class="gm-nm" title="' + esc(b.nama) + '">' + esc(b.nama) + '</span><div class="pj-tr' + (nj > 1 ? ' jalur' : '') + '" style="--nj:' + nj + '"><span class="gm-arah" style="width:' + ((b.s[0].a / 60 - k.A) / k.n * 100).toFixed(3) + '%"></span>' + b.s.map(function (s) {
             var j = jenisShift(s), label = s.nama + ', ' + s.mulai + ' sampai ' + s.selesai + (s.catatan ? ', ' + s.catatan : '');
-            return '<button type="button" class="sh ' + j + (JD.mati[j] ? ' redup' : '') + '" data-id="' + esc(s.jadwal_id) + '" style="' + k.gaya(s.a, s.b) + '" title="' + esc(label) + '" aria-label="Ubah shift ' + esc(label) + '"><span>' + jamTeks(s.b - s.a) + '</span><span class="jm">' + esc(jamPendek({ m: s.mulai, s: s.selesai })) + '</span></button>';
+            return '<button type="button" class="sh ' + j + (JD.mati[j] ? ' redup' : '') + '" data-id="' + esc(s.jadwal_id) + '" style="' + k.gaya(s.a, s.b) + gayaJalur(s, nj) + '" title="' + esc(label) + '" aria-label="Ubah shift ' + esc(label) + '"><span>' + jamTeks(s.b - s.a) + '</span><span class="jm">' + esc(jamPendek({ m: s.mulai, s: s.selesai })) + '</span></button>';
           }).join('') + '</div></div>';
         }).join('') || '<div class="gm-kosong">Belum ada shift</div>') + '</div></div>';
     }).join('') + '</div>';
@@ -917,8 +940,9 @@ function perJam(d, org, HR) {
     isi = '<div class="pj" style="--n:' + n + '"><div class="pj-row skala" aria-hidden="true"><span class="lb"></span><div class="pj-tr jam">' + ticks + '</div></div>' +
       '<div class="pj-row"><span class="lb">Jumlah orang</span><div class="pj-tr jml">' + jml + '</div></div>' +
       bertugas.map(function (x) {
-        return '<div class="pj-row">' + orang(x.o.nama, x.o.jab || (x.o.kel ? x.o.kel.toUpperCase() : '')) + '<div class="pj-tr">' + pita + x.s.map(function (s) {
-          return sel(s, 'button').replace('<button ', '<button style="' + gaya(s.a, s.b) + '" ');
+        var nj = jalurShift(x.s);
+        return '<div class="pj-row">' + orang(x.o.nama, x.o.jab || (x.o.kel ? x.o.kel.toUpperCase() : '')) + '<div class="pj-tr' + (nj > 1 ? ' jalur' : '') + '" style="--nj:' + nj + '">' + pita + x.s.map(function (s) {
+          return sel(s, 'button').replace('<button ', '<button style="' + gaya(s.a, s.b) + gayaJalur(s, nj) + '" ');
         }).join('') + garis + '</div></div>';
       }).join('') + '</div>' +
       '<div class="pj-info"><h3>Jam bertumpuk</h3>' + (tumpuk.length ? '<ul>' + tumpuk.map(function (p) {
@@ -930,7 +954,11 @@ function perJam(d, org, HR) {
     if (ct && ct.status === 'DISETUJUI') return '<span class="fchip" style="cursor:default">' + esc(u.nama) + ' <small>' + esc(JENIS_CUTI[ct.jenis] || ct.jenis) + '</small></span>';
     return '<button type="button" class="fchip" data-cepat="' + h + '" data-uid="' + esc(u.user_id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift ' + esc(u.nama) + '">+ ' + esc(u.nama) + (ct ? ' <small>minta ' + esc((JENIS_CUTI[ct.jenis] || ct.jenis).toLowerCase()) + '</small>' : '') + '</button>';
   }).join('');
-  return hari + isi + (bebas ? '<div class="pj-info"><h3>Belum dijadwalkan</h3><div class="pj-bebas">' + bebas + '</div></div>' : '');
+  var lagi = d.staf.filter(function (u) { return list.some(function (s) { return s.user_id === u.user_id; }); }).map(function (u) {
+    return '<button type="button" class="fchip" data-cepat="' + h + '" data-uid="' + esc(u.user_id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift lain untuk ' + esc(u.nama) + '">+ ' + esc(u.nama) + '</button>';
+  }).join('');
+  if (lagi) lagi = '<div class="pj-info"><h3>Tambah shift kedua</h3><div class="pj-bebas">' + lagi + '</div></div>';
+  return hari + isi + lagi + (bebas ? '<div class="pj-info"><h3>Belum dijadwalkan</h3><div class="pj-bebas">' + bebas + '</div></div>' : '');
 }
 
 // menu cepat: pilih Pagi/Siang/Malam langsung tersimpan, atau buka form untuk jam lain
@@ -944,9 +972,11 @@ function bukaMenu(btn) {
   tutupMenu();
   var tgl = btn.getAttribute('data-cepat'), uid = btn.getAttribute('data-uid');
   var u = JD.data.staf.filter(function (x) { return x.user_id === uid; })[0];
+  var punya = JD.data.jadwal.filter(function (s) { return s.tanggal === tgl && s.user_id === uid; });
   var el = document.createElement('div');
   el.className = 'qmenu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Tambah shift');
   el.innerHTML = '<div class="qh">' + esc((u ? u.nama : '') + ' · ' + labelHari(tgl)) + '</div>' + PRESET.map(function (p) {
+    if (punya.some(function (s) { return s.mulai === p.m && s.selesai === p.s; })) return '';   // shift yang sama tidak bisa dipilih dua kali
     return '<button type="button" role="menuitem" data-p="' + p.j + '"><i style="--c:var(--' + p.j + ')"></i>' + esc(p.t) + '<small>' + jamPendek(p) + '</small></button>';
   }).join('') + '<hr><button type="button" role="menuitem" data-p="lain">Jam lain…</button>';
   document.body.appendChild(el);
