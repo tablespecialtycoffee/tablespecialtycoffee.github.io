@@ -387,6 +387,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
+<script src="https://tablespecialtycoffee.github.io/cepat.js?v=1"></script>
 </head>
 <body>
 <div id="membuka" role="status" aria-live="polite"><span class="sp" aria-hidden="true"></span><span>Membuka Orang &amp; shift…</span></div>
@@ -612,13 +613,21 @@ function sesi(baru) {
   });
 }
 function habis(e) { return e && (e.code === 'SESSION' || /Sesi (habis|masuk sudah tidak berlaku)/.test(errText(e))); }
-function stok(action, data) {
+var C = window.TCCepat;   // data dari HP dulu + kotak kirim (cepat.js); tanpa itu semua tetap lewat server
+function stok(action, data) { return C ? C.bungkus('stok', action, data, function () { return stokServer(action, data); }) : stokServer(action, data); }
+function keu(action, data) { return C ? C.bungkus('keu', action, data, function () { return keuServer(action, data); }) : keuServer(action, data); }
+// Simpan di HP lalu kirim di belakang. Tanpa cepat.js: menunggu server seperti biasa.
+function latar(action, data, label) {
+  if (!C) return stokServer(action, data).then(function (d) { return { hasil: Promise.resolve(d), langsung: d }; });
+  return C.antre({ server: 'stok', aksi: action, data: data, label: label });
+}
+function stokServer(action, data) {
   return post(STOK_API, action, Object.assign({ token: TOKEN }, data || {})).catch(function (e) {
     if (!habis(e)) throw e;
     return sesi(true).then(function (t) { TOKEN = t; return post(STOK_API, action, Object.assign({ token: t }, data || {})); });
   });
 }
-function keu(action, data) {
+function keuServer(action, data) {
   return post(KEU_API, action, Object.assign({ pw: 'STOK:' + TOKEN }, data || {})).catch(function (e) {
     if (!habis(e)) throw e;
     return sesi(true).then(function (t) { TOKEN = t; return post(KEU_API, action, Object.assign({ pw: 'STOK:' + t }, data || {})); });
@@ -643,6 +652,7 @@ function show(tab) {
   var bar = $('.tabs'), on = $('.tabs [data-tab="' + tab + '"]');   // HP: tab aktif selalu terlihat
   bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+  show.tab = tab; if (C) C.layar(tab);
   LOAD[tab]();
 }
 $$('.tabs [data-tab]').forEach(function (b) { b.onclick = function () { show(b.getAttribute('data-tab')); }; });
@@ -725,6 +735,7 @@ LOAD.hariini = function () {
 var JD = { dari: '', data: null };
 LOAD.jadwal = function (dari) {
   JD.dari = dari || JD.dari || senin(hariIni());
+  if (C) C.layar('jadwal');
   $('#jd-form').hidden = true;
   $('#jd-body').innerHTML = '<div class="empty">Memuat jadwal…</div>';
   return stok('getJadwal', { dari: JD.dari, hari: 7 }).then(gambarJadwal)
@@ -960,9 +971,8 @@ function bukaMenu(btn) {
     if (p === 'lain') { tutupMenu(); bukaShift(null, q.tgl, q.uid); return; }
     var pr = PRESET.filter(function (x) { return x.j === p; })[0];
     $$('button', el).forEach(function (x) { x.disabled = true; });
-    b.querySelector('small').textContent = 'Menyimpan…';
-    stok('saveJadwal', { user_id: q.uid, tanggal: q.tgl, mulai: pr.m, selesai: pr.s, catatan: '' })
-      .then(function () { tutupMenu(); say('#jd-msg', 'Shift ' + pr.t.toLowerCase() + ' ' + (u ? u.nama : '') + ' tersimpan.'); return LOAD.jadwal(); })
+    simpanShift({ user_id: q.uid, tanggal: q.tgl, mulai: pr.m, selesai: pr.s, catatan: '' })
+      .then(function () { tutupMenu(); say('#jd-msg', 'Shift ' + pr.t.toLowerCase() + ' ' + (u ? u.nama : '') + (C ? ' disimpan.' : ' tersimpan.')); })
       .catch(function (e) { tutupMenu(true); say('#jd-msg', errText(e), true); });
   };
 }
@@ -993,7 +1003,24 @@ $('#jd-body').onclick = function (ev) {
   if (tb) bukaShift(null, tb.getAttribute('data-tambah'), tb.getAttribute('data-uid'));
   else if (sh) bukaShift(JD.data.jadwal.filter(function (s) { return s.jadwal_id === sh.getAttribute('data-id'); })[0]);
 };
+// Jadwal langsung berubah di layar; server menyusul. Yang ditolak server (bentrok, sedang cuti) kembali seperti semula dengan pesan.
+function pakaiJadwal(list) {
+  list.sort(function (a, b) { return (a.tanggal + a.mulai) < (b.tanggal + b.mulai) ? -1 : 1; });
+  JD.data = Object.assign({}, JD.data, { jadwal: list });
+  var d = JD.data, siap = C.ubah('stok', 'getJadwal', { dari: d.dari, hari: 7 }, d);
+  gambarJadwal();
+  return siap;
+}
+function simpanShift(data) {
+  var u = JD.data.staf.filter(function (x) { return x.user_id === data.user_id; })[0] || {}, nama = u.nama || '';
+  return latar('saveJadwal', data, 'Shift ' + nama + ' ' + FMT_PENDEK.format(dariYmd(data.tanggal))).then(function (r) {
+    if (!C) return LOAD.jadwal();
+    var baru = { jadwal_id: 'KIRIM-' + r.id, tanggal: data.tanggal, user_id: data.user_id, nama: nama, kelompok: u.kelompok || '', mulai: data.mulai, selesai: data.selesai, catatan: data.catatan || '' };
+    return pakaiJadwal(JD.data.jadwal.filter(function (s) { return s.jadwal_id !== data.jadwal_id; }).concat(JD.data.hari.indexOf(data.tanggal) >= 0 ? [baru] : []));
+  });
+}
 function bukaShift(s, tgl, uid) {
+  if (s && /^KIRIM-/.test(s.jadwal_id)) { say('#jd-msg', 'Shift ini masih dikirim. Coba lagi beberapa detik lagi.', true); return; }
   var f = $('#jd-form');
   $('#jd-user').innerHTML = JD.data.staf.map(function (u) { return '<option value="' + esc(u.user_id) + '">' + esc(u.nama) + (u.kelompok ? ' (' + u.kelompok.toUpperCase() + ')' : '') + '</option>'; }).join('');
   $('#jd-form-t').textContent = s ? 'Ubah shift ' + s.nama + ' · ' + labelHari(s.tanggal) : 'Tambah shift';
@@ -1014,23 +1041,31 @@ $('#jd-cepat').onclick = function (ev) { var b = ev.target.closest('[data-j]'); 
 $('#jd-batal').onclick = function () { $('#jd-form').hidden = true; };
 $('#jd-form').onsubmit = function (ev) {
   ev.preventDefault();
-  var b = this.querySelector('[type=submit]'); b.disabled = true; say('#jd-fmsg', 'Menyimpan…');
-  stok('saveJadwal', { jadwal_id: $('#jd-id').value, user_id: $('#jd-user').value, tanggal: $('#jd-tgl').value, mulai: $('#jd-mulai').value, selesai: $('#jd-selesai').value, catatan: $('#jd-cat').value })
-    .then(function () { $('#jd-form').hidden = true; say('#jd-msg', 'Shift tersimpan.'); return LOAD.jadwal(); })
+  var b = this.querySelector('[type=submit]'); b.disabled = true;
+  simpanShift({ jadwal_id: $('#jd-id').value, user_id: $('#jd-user').value, tanggal: $('#jd-tgl').value, mulai: $('#jd-mulai').value, selesai: $('#jd-selesai').value, catatan: $('#jd-cat').value })
+    .then(function () { $('#jd-form').hidden = true; say('#jd-msg', C ? 'Shift disimpan.' : 'Shift tersimpan.'); })
     .catch(function (e) { say('#jd-fmsg', errText(e), true); })
     .then(function () { b.disabled = false; });
 };
 $('#jd-hapus').onclick = function () {
   var nama = $('#jd-user').selectedOptions[0].textContent;
   if (!confirm('Hapus shift ' + nama + ' tanggal ' + labelHari($('#jd-tgl').value) + '?')) return;
-  stok('hapusJadwal', { jadwal_id: $('#jd-id').value }).then(function () { say('#jd-msg', 'Shift dihapus.'); return LOAD.jadwal(); })
+  var id = $('#jd-id').value;
+  latar('hapusJadwal', { jadwal_id: id }, 'Hapus shift ' + nama).then(function () {
+    say('#jd-msg', 'Shift dihapus.');
+    if (!C) return LOAD.jadwal();
+    $('#jd-form').hidden = true;
+    return pakaiJadwal(JD.data.jadwal.filter(function (s) { return s.jadwal_id !== id; }));
+  })
     .catch(function (e) { say('#jd-fmsg', errText(e), true); });
 };
 $('#jd-salin').onclick = function () {
   var b = this, dari = JD.dari;
   if (!confirm('Salin semua shift minggu lalu ke minggu ' + $('#jd-range').textContent + '? Shift yang sudah ada tidak dihapus.')) return;
   b.disabled = true; say('#jd-msg', 'Menyalin…');
-  stok('salinJadwal', { dari: dari }).then(function (r) {
+  latar('salinJadwal', { dari: dari }, 'Salin jadwal minggu lalu').then(function (x) {
+    var r = x.langsung;
+    if (!r) { say('#jd-msg', 'Sedang disalin. Jadwal muncul sendiri di sini setelah selesai; Anda boleh lanjut.'); x.hasil.then(function () { say('#jd-msg', ''); }, function () { say('#jd-msg', ''); }); return; }
     say('#jd-msg', (r.disalin ? r.disalin + ' shift disalin.' : 'Tidak ada shift baru untuk disalin.') + (r.dilewati ? ' ' + r.dilewati + ' dilewati (sudah ada, bentrok, atau orangnya nonaktif).' : ''));
     return LOAD.jadwal(dari);
   })
@@ -1312,8 +1347,14 @@ $('#ct-form').onsubmit = function (ev) {
   b.disabled = true; say('#ct-fmsg', 'Mengirim…');
   var data = { jenis: CT.jenis, dari: dari, sampai: sampai, alasan: $('#ct-alasan').value };
   if (!$('#ct-untuk-f').hidden && $('#ct-untuk').value) data.user_id = $('#ct-untuk').value;
-  stok('ajukanCuti', data).then(function (r) {
+  latar('ajukanCuti', data, 'Pengajuan ' + (JENIS_CUTI[CT.jenis] || 'cuti') + ' ' + FMT_PENDEK.format(dariYmd(dari))).then(function (x) {
     $('#ct-alasan').value = '';
+    var r = x.langsung;
+    if (!r) {
+      say('#ct-fmsg', 'Pengajuan disimpan dan sedang dikirim. Anda boleh lanjut.');
+      x.hasil.then(function () { say('#ct-fmsg', 'Pengajuan terkirim.'); }, function (e) { $('#ct-alasan').value = data.alasan; say('#ct-fmsg', errText(e), true); C.hapus(x.id); });
+      return;
+    }
     say('#ct-fmsg', r.status === 'DISETUJUI' ? r.hari + ' hari tercatat dan disetujui' + (r.jadwal_batal ? '; ' + r.jadwal_batal + ' shift dibatalkan. Cek tab Jadwal untuk mencari pengganti.' : '.') : 'Pengajuan ' + r.hari + ' hari terkirim. Menunggu persetujuan manager.');
     return LOAD.cuti();
   }).catch(function (e) { say('#ct-fmsg', errText(e), true); }).then(function () { b.disabled = false; });
@@ -1483,20 +1524,32 @@ $('#pg-form').onsubmit = function (ev) {
 function mulai() {
   sesi(false).then(function (t) {
     TOKEN = t;
-    return stok('whoami').then(function (d) { return d; });
-  }).then(function (d) {
+    return C ? C.saya('whoami') : null;
+  }).then(function (u) {
+    var segar = function () { return stok('whoami').then(function (d) { if (C) C.saya('whoami', d.user); return d; }); };
+    if (!u) return segar().then(masuk);
+    masuk({ user: u });   // langsung terbuka; akun & izin diperiksa di belakang
+    return segar().then(function (d) { if (JSON.stringify(d.user) !== JSON.stringify(u)) masuk(d); }, function (e) { if (!C.jaringan(e)) throw e; });
+  }).catch(function (e) {
+    if (e.code === 'NEED_LOGIN' || habis(e) || /belum masuk/.test(errText(e))) { if (C) C.keluar().then(kePortal); else kePortal(); return; }
+    var m = $('#membuka'); if (!m) return;
+    m.innerHTML = '<span>' + esc(errText(e)) + '</span><button class="btn" onclick="location.reload()">Coba lagi</button>';
+  });
+}
+function masuk(d) {
     ME = d.user;
     if (ME.role === 'keuangan') { location.replace(PORTAL + 'keuangan/#kasharian'); return; }
     $('#me-nama').textContent = ME.name; $('#me-peran').textContent = PERAN[ME.role] || ME.role;
     $$('.tabs [data-tab]').forEach(function (b) { b.hidden = !tabBoleh(b.getAttribute('data-tab')); });
     $('.tabs').hidden = $$('.tabs [data-tab]').filter(function (b) { return !b.hidden; }).length < 2;
     show(location.hash.slice(1) || (bolehAtur() ? 'hariini' : 'jadwal'));
-    $('#membuka').remove();
-  }).catch(function (e) {
-    if (e.code === 'NEED_LOGIN' || habis(e) || /belum masuk/.test(errText(e))) { kePortal(); return; }
-    $('#membuka').innerHTML = '<span>' + esc(errText(e)) + '</span><button class="btn" onclick="location.reload()">Coba lagi</button>';
-  });
+    if ($('#membuka')) $('#membuka').remove();
 }
+if (C) C.atur({
+  tempat: function () { return ME ? $('main') : null; },
+  ulang: function () { if (show.tab) { if (show.tab === 'hariini') ATURAN_SIAP = null; LOAD[show.tab](); } },
+  kotor: function () { return !$('#jd-form').hidden || !!QM || !!$('#tm-list details[open]'); }
+});
 mulai();
 </script>
 </body>
