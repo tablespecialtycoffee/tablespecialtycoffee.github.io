@@ -112,6 +112,15 @@ input::placeholder{color:var(--soft)}
 .week{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
 .week b{font:700 17px/1.2 var(--display);min-width:150px;text-align:center}
 .week .sp{flex:1}
+.bagi{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--sheet);color:var(--ink);overflow:hidden}
+.bagi[open]{display:flex;flex-direction:column}
+.bagi::backdrop{background:rgba(20,16,15,.6)}
+.bagi-kep{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 18px}
+.bagi-kep h2{margin:0}
+.bagi-isi{overflow:auto;min-height:0;flex:1;padding:0 18px}
+.bagi-isi img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.bagi-kaki{padding:14px 18px 18px}
+.bagi-kaki .msg:empty{display:none}
 .icon-btn{all:unset;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--sheet)}
 .icon-btn:hover{border-color:var(--soft)}
 .icon-btn svg{width:20px;height:20px}
@@ -446,10 +455,15 @@ img,video,canvas,svg{max-width:100%}
       <button class="icon-btn" id="jd-next" aria-label="Minggu berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
       <button class="btn quiet sm" id="jd-kini">Minggu ini</button>
       <span class="sp"></span>
-      <span class="row-actions" id="jd-tools" hidden><button class="btn quiet sm" id="jd-tampil" hidden>Atur tampilan</button><button class="btn quiet sm" id="jd-salin">Salin minggu lalu</button><button class="btn sm" id="jd-baru"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah shift</button></span>
+      <span class="row-actions" id="jd-tools" hidden><button class="btn quiet sm" id="jd-tampil" hidden>Atur tampilan</button><button class="btn quiet sm" id="jd-bagi">Bagikan jadwal</button><button class="btn quiet sm" id="jd-salin">Salin minggu lalu</button><button class="btn sm" id="jd-baru"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah shift</button></span>
     </div>
     <div class="msg" id="jd-msg" aria-live="polite"></div>
     <div id="jd-body"></div>
+    <dialog class="bagi" id="bg" aria-labelledby="bg-t">
+      <div class="bagi-kep"><h2 id="bg-t">Bagikan jadwal</h2><button class="btn quiet sm" type="button" id="bg-tutup">Tutup</button></div>
+      <div class="bagi-isi"><div class="empty" id="bg-muat">Menyiapkan gambar…</div><img id="bg-img" alt="" hidden></div>
+      <div class="bagi-kaki"><div class="row-actions"><button class="btn" type="button" id="bg-kirim" disabled>Bagikan gambar</button><button class="btn quiet" type="button" id="bg-simpan" disabled>Simpan gambar</button><button class="btn quiet" type="button" id="bg-teks">Salin teks</button></div><div class="msg" id="bg-msg" aria-live="polite"></div></div>
+    </dialog>
     <form class="panel" id="jd-form" hidden>
       <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between"><h2 id="jd-form-t">Tambah shift</h2><button class="btn danger" type="button" id="jd-hapus" style="flex:none" hidden>Hapus shift</button></div>
       <input type="hidden" id="jd-id">
@@ -832,6 +846,7 @@ function sel(s, tag) {
 function gambarJadwal(d) {
   if (d) { pakaiAturan(d.aturan_hr); pakaiTampilan(d); }
   JD.data = d || JD.data; d = JD.data;
+  if ($('#bg').open) siapkanBagikan();   // data berubah saat pratinjau terbuka
   var banyak = d.semua || d.lihat === 'tim' || d.lihat === 'semua';   // melihat orang lain; d.semua = juga boleh mengubah
   $('#jd-tampil').hidden = ME.role !== 'owner';
   tutupMenu();
@@ -1050,6 +1065,165 @@ function bukaMenu(btn) {
 }
 document.addEventListener('click', function (ev) { if (QM && !QM.el.contains(ev.target) && !QM.asal.contains(ev.target)) tutupMenu(); });
 window.addEventListener('resize', function () { tutupMenu(); });
+// ---------- Bagikan jadwal: satu gambar tegak (dan teks) untuk grup WhatsApp ----------
+// Dibaca staf, jadi alasan cuti tidak pernah ikut: semua yang tidak bertugas hanya "Libur".
+var BG = { no: 0, file: null, url: '' };
+var BG_WARNA = { pagi: '#9A6A12', siang: '#A84D20', malam: '#2F6B4F', s4: '#4F7CAC', s5: '#8A63B0', s6: '#B85C8A', s7: '#2F9A9A', s8: '#8A7F74' };
+function isiBagikan() {
+  var d = JD.data, org = d.staf.map(function (u) { return { id: u.user_id, nama: u.nama, kel: u.kelompok, bag: u.bagian }; });
+  d.jadwal.forEach(function (s) { if (!org.some(function (o) { return o.id === s.user_id; })) org.push({ id: s.user_id, nama: s.nama, kel: s.kelompok, bag: s.bagian }); });
+  org.forEach(function (o) {
+    o.hari = d.hari.map(function (h) {
+      if ((d.cuti || []).some(function (x) { return x.tanggal === h && x.user_id === o.id && x.status === 'DISETUJUI'; })) return [];
+      return d.jadwal.filter(function (s) { return s.tanggal === h && s.user_id === o.id; }).sort(function (a, b) { return a.mulai < b.mulai ? -1 : 1; });
+    });
+    o.ada = o.hari.some(function (l) { return l.length; });
+  });
+  var kerja = org.filter(function (o) { return o.ada; });
+  var grup = TAMPILAN.grup === 'satu' ? [{ t: '', org: kerja }] : [['manager', 'Manager'], ['foh', 'FOH'], ['boh', 'BOH']].map(function (g) {
+    return { t: g[1], pj: TAMPILAN.pj[g[0]], org: kerja.filter(function (o) { return (TAMPILAN.grup === 'peran' && o.kel === 'manager' ? 'manager' : o.bag === 'boh' ? 'boh' : 'foh') === g[0]; }) };
+  }).filter(function (g) { return g.org.length; });
+  var pj = ['foh', 'boh'].filter(function (b) { return TAMPILAN.pj[b]; }).map(function (b) { return b.toUpperCase() + ' ' + TAMPILAN.pj[b].nama; }).join(', ');
+  return { hari: d.hari, grup: grup, pj: pj, kosong: org.filter(function (o) { return !o.ada && o.kel !== 'owner'; }).map(function (o) { return o.nama; }),
+    judul: FMT_PENDEK.format(dariYmd(d.dari)) + ' – ' + FMT_PENDEK.format(dariYmd(d.sampai)) + ' ' + d.sampai.slice(0, 4) };
+}
+function jamBagi(j) { return j.replace(':00', '').replace(':', '.'); }
+function teksBagikan() {
+  var b = isiBagikan();
+  return '*Jadwal shift ' + b.judul + '*' + (b.pj ? '\nPenanggung jawab: ' + b.pj : '') + b.hari.map(function (h, i) {
+    var baris = b.grup.map(function (g) {
+      var l = g.org.filter(function (o) { return o.hari[i].length; }).map(function (o) { return '- ' + o.nama + ': ' + o.hari[i].map(function (s) { return jamBagi(s.mulai) + '–' + jamBagi(s.selesai); }).join(' dan '); });
+      return l.length ? (g.t ? g.t + '\n' : '') + l.join('\n') : '';
+    }).filter(String).join('\n');
+    return '\n\n*' + labelHari(h) + '*\n' + (baris || 'Tidak ada shift');
+  }).join('');
+}
+function logoBagikan() {   // gagal = gambar tanpa logo
+  return BG.logo || (BG.logo = new Promise(function (ya) {
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function () { ya(im); }; im.onerror = function () { BG.logo = null; ya(null); };
+    im.src = PORTAL + 'logo-mark.png';
+  }));
+}
+function gambarBagikan(logo) {
+  var b = isiBagikan(), L = 1080, P = 32, NM = 196, K = (L - 2 * P - NM) / 7, TS = 84, JR = 6;
+  var D = "'Bricolage Grotesque','Segoe UI',sans-serif", T = "'Instrument Sans','Segoe UI',sans-serif", INK = '#302C2B', SOFT = '#6B6460';
+  var cv = document.createElement('canvas'), c = cv.getContext('2d');
+  var tulis = function (t, x, y, maks, font, ukuran, warna, rata) {   // mengecil bila terlalu lebar, lalu dipotong
+    var u = ukuran; c.font = font.replace('#', u);
+    while (c.measureText(t).width > maks && u > ukuran * 0.72) c.font = font.replace('#', --u);
+    if (c.measureText(t).width > maks) { while (t.length > 1 && c.measureText(t + '…').width > maks) t = t.slice(0, -1); t += '…'; }
+    c.fillStyle = warna; c.textAlign = rata || 'left'; c.fillText(t, x, y);
+  };
+  var pecah = function (t, maks) {
+    var out = [], k = ''; c.font = '500 26px ' + T;
+    t.split(' ').forEach(function (w) { if (k && c.measureText(k + ' ' + w).width > maks) { out.push(k); k = w; } else k = k ? k + ' ' + w : w; });
+    return out.concat(k);
+  };
+  var tinggi = function (o) { return Math.max.apply(null, o.hari.map(function (l) { return Math.max(1, l.length); })) * (TS + JR) + JR; };
+  var kaki = [].concat(b.pj && TAMPILAN.grup === 'satu' ? pecah('Penanggung jawab: ' + b.pj, L - 2 * P) : [], b.grup.length && b.kosong.length ? pecah('Tidak ada shift minggu ini: ' + b.kosong.join(', '), L - 2 * P) : []);
+  var Y0 = 150, KEP = 88, H = Y0 + KEP + (b.grup.length ? 0 : 120);
+  b.grup.forEach(function (g) { H += g.t ? 58 : 0; g.org.forEach(function (o) { H += tinggi(o); }); });
+  H += 24 + kaki.length * 36 + 58;
+  cv.width = L; cv.height = H; c.textBaseline = 'middle';
+  c.fillStyle = '#FFFDF8'; c.fillRect(0, 0, L, H);
+  tulis('Jadwal shift', P, 48, 600, '600 #px ' + T, 30, SOFT);
+  tulis(b.judul, P, 100, 800, '800 #px ' + D, 56, INK);
+  if (logo) {
+    var w = 130, t = w * logo.height / logo.width, lc = document.createElement('canvas'), x2 = lc.getContext('2d');
+    lc.width = w; lc.height = Math.round(t * 0.85);   // bagian bawah berkas logo berisi titik sisa
+     x2.drawImage(logo, 0, 0, w, t); x2.globalCompositeOperation = 'source-in'; x2.fillStyle = INK; x2.fillRect(0, 0, w, t + 1);
+    c.drawImage(lc, L - P - w, 72 - t / 2);
+  }
+  var y = Y0, HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  c.fillStyle = INK; c.fillRect(0, y, L, KEP);
+  b.hari.forEach(function (h, i) {
+    var x = P + NM + K * i + K / 2;
+    tulis(HR[i], x, y + 28, K, '600 #px ' + T, 28, '#F9F5ED', 'center');
+    tulis(String(dariYmd(h).getDate()), x, y + 62, K, '700 #px ' + D, 34, '#F9F5ED', 'center');
+  });
+  y += KEP;
+  if (!b.grup.length) { tulis('Belum ada shift minggu ini', L / 2, y + 60, 900, '600 #px ' + T, 34, SOFT, 'center'); y += 120; }
+  b.grup.forEach(function (g) {
+    if (g.t) {
+      c.fillStyle = '#EFE7D9'; c.fillRect(0, y, L, 58);
+      tulis(g.t, P, y + 30, 180, '800 #px ' + D, 32, INK);
+      if (g.pj) tulis('Penanggung jawab: ' + g.pj.nama, L - P, y + 30, 780, '600 #px ' + T, 28, INK, 'right');
+      y += 58;
+    }
+    g.org.forEach(function (o) {
+      var t = tinggi(o);
+      var sp = o.nama.indexOf(' ');
+      c.font = '600 34px ' + T;
+      if (sp > 0 && c.measureText(o.nama).width > NM - 14) {   // nama panjang: dua baris
+        tulis(o.nama.slice(0, sp), P, y + t / 2 - 17, NM - 14, '600 #px ' + T, 32, INK);
+        tulis(o.nama.slice(sp + 1), P, y + t / 2 + 19, NM - 14, '600 #px ' + T, 28, INK);
+      } else tulis(o.nama, P, y + t / 2, NM - 14, '600 #px ' + T, 34, INK);
+      o.hari.forEach(function (l, i) {
+        var x = P + NM + K * i, tx = x + K / 2;
+        if (!l.length) { tulis('Libur', tx, y + t / 2, K - 8, '500 #px ' + T, 27, SOFT, 'center'); return; }
+        var ts = (t - JR) / l.length - JR;
+        l.forEach(function (s, n) {
+          var j = jenisShift(s), p = PRESET.filter(function (q) { return q.j === j; })[0], yy = y + JR + n * (ts + JR), a = jamBagi(s.mulai), z = jamBagi(s.selesai);
+          c.fillStyle = BG_WARNA[j] || BG_WARNA.s8; c.globalAlpha = 0.27; c.fillRect(x + 3, yy, K - 6, ts); c.globalAlpha = 1;
+          if ((a + z).indexOf('.') < 0) {
+            tulis(a + '–' + z, tx, yy + ts / 2 - 13, K - 14, '700 #px ' + T, 35, INK, 'center');
+            tulis(p ? p.t : '', tx, yy + ts / 2 + 21, K - 14, '500 #px ' + T, 25, INK, 'center');
+          } else {   // ada menitnya: dua baris supaya hurufnya tetap besar
+            tulis(a + ' –', tx, yy + ts / 2 - 17, K - 14, '700 #px ' + T, 32, INK, 'center');
+            tulis(z, tx, yy + ts / 2 + 19, K - 14, '700 #px ' + T, 32, INK, 'center');
+          }
+        });
+      });
+      y += t; c.fillStyle = '#E2D9CA'; c.fillRect(0, y - 1, L, 2);
+    });
+  });
+  y += 24;
+  kaki.forEach(function (k) { tulis(k, P, y + 16, L, '500 #px ' + T, 26, INK); y += 36; });
+  var k = new Date();
+  tulis('Dibuat ' + FMT_PENDEK.format(k) + ' pukul ' + String(k.getHours()).padStart(2, '0') + '.' + String(k.getMinutes()).padStart(2, '0'), P, y + 20, L, '500 #px ' + T, 24, SOFT);
+  return cv;
+}
+// File disiapkan sebelum tombol ditekan: menu Bagikan di HP hanya mau terbuka langsung dari ketukan.
+function siapkanBagikan() {
+  var no = ++BG.no, minggu = JD.data.dari;
+  BG.file = null; $('#bg-kirim').disabled = $('#bg-simpan').disabled = true;
+  var huruf = document.fonts ? Promise.all(["800 56px 'Bricolage Grotesque'", "700 34px 'Bricolage Grotesque'", "500 26px 'Instrument Sans'", "600 34px 'Instrument Sans'"].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : null;
+  var siap = Promise.race([Promise.all([logoBagikan(), huruf]), new Promise(function (ya) { setTimeout(function () { ya([null]); }, 4000); })]);
+  return siap.then(function (r) {
+    if (no !== BG.no) return;
+    return new Promise(function (ya, tidak) { gambarBagikan(r[0]).toBlob(function (b) { b ? ya(b) : tidak(new Error('kosong')); }, 'image/png'); });
+  }).then(function (b) {
+    if (no !== BG.no) return;
+    BG.file = new File([b], 'jadwal-' + minggu + '.png', { type: 'image/png' });
+    if (BG.url) URL.revokeObjectURL(BG.url);
+    BG.url = URL.createObjectURL(b);
+    var im = $('#bg-img'); im.src = BG.url; im.alt = teksBagikan().replace(/\*/g, ''); im.hidden = false; $('#bg-muat').hidden = true;
+    var bisa = !!(navigator.canShare && navigator.canShare({ files: [BG.file] }));
+    $('#bg-kirim').hidden = !bisa; $('#bg-simpan').classList.toggle('quiet', bisa);
+    $('#bg-kirim').disabled = $('#bg-simpan').disabled = false;
+  }).catch(function () { if (no === BG.no) say('#bg-msg', 'Gambar gagal dibuat. Pakai Salin teks, atau tutup lalu coba lagi.', true); });
+}
+$('#jd-bagi').onclick = function () {
+  if (!JD.data || JD.data.dari !== JD.dari) { say('#jd-msg', 'Jadwal masih dimuat. Coba lagi sebentar.'); return; }
+  say('#jd-msg', '');
+  tutupMenu(); say('#bg-msg', ''); $('#bg-img').hidden = true; $('#bg-muat').hidden = false;
+  $('#bg').showModal(); siapkanBagikan();
+};
+$('#bg-tutup').onclick = function () { $('#bg').close(); };
+$('#bg').onclick = function (ev) { if (ev.target === this) this.close(); };
+$('#bg-kirim').onclick = function () {
+  navigator.share({ files: [BG.file] }).catch(function (e) { if (e.name !== 'AbortError') say('#bg-msg', 'Menu Bagikan tidak bisa dibuka. Pakai Simpan gambar, lalu kirim dari galeri.', true); });
+};
+$('#bg-simpan').onclick = function () {
+  var a = document.createElement('a'); a.href = BG.url; a.download = BG.file.name; document.body.appendChild(a); a.click(); a.remove();
+  say('#bg-msg', 'Gambar disimpan: ' + BG.file.name);
+};
+$('#bg-teks').onclick = function () {
+  var gagal = function () { say('#bg-msg', 'Teks tidak bisa disalin di browser ini. Pakai gambar.', true); };
+  if (!navigator.clipboard) return gagal();
+  navigator.clipboard.writeText(teksBagikan()).then(function () { say('#bg-msg', 'Teks disalin. Tempel di grup WhatsApp.'); }, gagal);
+};
 $('#jd-tampil').onclick = function () { show('pengaturan'); $('#tj-judul').focus({ preventScroll: true }); };
 $('#jd-prev').onclick = function () { LOAD.jadwal(geser(JD.dari, -7)); };
 $('#jd-next').onclick = function () { LOAD.jadwal(geser(JD.dari, 7)); };
