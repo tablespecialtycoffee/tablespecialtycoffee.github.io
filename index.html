@@ -156,7 +156,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
-<script src="https://tablespecialtycoffee.github.io/cepat.js?v=4"></script>
+<script src="https://tablespecialtycoffee.github.io/cepat.js?v=5"></script>
 </head>
 <body>
 <main class="gate" id="gate" aria-labelledby="g-word">
@@ -492,6 +492,8 @@ img,video,canvas,svg{max-width:100%}
     var b = api('getJadwal', { hari: 14 }).then(function (d) {
       var j = d.jadwal.filter(function (x) { return x.user_id === u.user_id; })[0];
       var hariIni = d.hari[0];
+      var tk = (d.tukar || []).filter(function (t) { return t.bisa_jawab || t.bisa_putus; }).length;   // ikut jawaban jadwal, tanpa permintaan tambahan
+      if (tk) { $('m-shift-l').textContent = 'Tukar shift'; $('m-shift').textContent = tk + ' menunggu jawaban Anda'; return; }
       if (!j) { $('m-shift').textContent = d.lihat === 'tidak' ? 'Tanya manager' : 'Belum dijadwalkan'; return; }
       var tgl = new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j.tanggal + 'T00:00:00Z'));
       $('m-shift-l').textContent = j.tanggal === hariIni ? 'Shift hari ini' : 'Shift berikutnya';

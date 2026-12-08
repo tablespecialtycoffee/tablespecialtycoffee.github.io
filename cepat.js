@@ -29,18 +29,18 @@
   var BACA = {
     stok: kata('getLocations getCountList getStock getSessions getAlerts getMorningSummary getItemCard getAturan getIzin getSettings getMovementItems ' +
       'getLists getReceivable getPrepItems listPayables getReorder listPOs listSalesImports listProducts getVariance listBons getTodayTasks getJadwal ' +
-      'listRecipes listCupping listBrewLogs getTim getCuti getAturanCuti getAturanHr getTampilanJadwal'),
+      'getUntungMenu listRecipes listCupping listBrewLogs getTim getCuti getAturanCuti getAturanHr getTampilanJadwal'),
     keu: kata('ringkasanHutang listBon getOmsetBulan listAbsensi listKasKecil laporanBulan getKasHarian listKasHarian getAnggaran riwayatHarga ' +
-      'getSetelanBon statusBackup statusSinkronStok hariIniHR')
+      'getSetelanBon statusBackup statusSinkronStok hariIniHR getLokasiAbsen')
   };
   // Aksi baca yang selalu dari server: gaji, rekening, dan layar konfirmasi/bayar
   var SEGAR = {
     stok: kata('getBon getPayable getPrintSheet getTelegramStatus'),
-    keu: kata('getBonDetail rekeningSupplier listGaji slipGaji listKasbon listKaryawan cekAbsen')
+    keu: kata('getBonDetail rekeningSupplier listGaji listKomponenGaji slipGaji listKasbon listKaryawan cekAbsen')
   };
   // Bacaan berat dikirim sendiri supaya tidak menahan yang ringan; sisanya boleh digabung
-  var BERAT = kata('getTodayTasks getAlerts getMorningSummary getReorder getStock getVariance laporanBulan hariIniHR');
-  var GABUNG = { stok: kata('whoami'), keu: kata('listKaryawan listKasbon listGaji') };
+  var BERAT = kata('getTodayTasks getAlerts getMorningSummary getReorder getStock getVariance getUntungMenu laporanBulan hariIniHR');
+  var GABUNG = { stok: kata('whoami'), keu: kata('listKaryawan listKasbon listGaji listKomponenGaji') };
   ['stok', 'keu'].forEach(function (s) { Object.keys(BACA[s]).forEach(function (a) { if (!BERAT[a]) GABUNG[s][a] = 1; }); });
   var PAKET_MAKS = 8, SIAP_MS = 10 * 60000;   // data yang disiapkan halaman awal tidak diambil ulang dalam 10 menit
   // Bergantung tanggal: data kemarin tidak boleh tampil hari ini
@@ -55,6 +55,9 @@
   var KENA = {
     doTask: TUGAS, undoTask: TUGAS, addHandover: TUGAS, saveTask: TUGAS,
     saveJadwal: JADWAL, hapusJadwal: JADWAL, salinJadwal: JADWAL, ajukanCuti: JADWAL, putuskanCuti: JADWAL, batalkanCuti: JADWAL,
+    ajukanTukar: 'getJadwal', jawabTukar: 'getJadwal', putuskanTukar: JADWAL, batalkanTukar: 'getJadwal', saveHargaJual: 'getUntungMenu',
+    koreksiAbsen: 'listAbsensi hariIniHR laporanBulan getAnggaran', simpanLokasiAbsen: 'getLokasiAbsen', simpanTutupBuku: 'laporanBulan',
+    tambahKomponenGaji: 'laporanBulan getAnggaran', hapusKomponenGaji: 'laporanBulan getAnggaran',
     saveRecipe: RESEP, addBrewLog: RESEP, addCupping: RESEP,
     startCount: '', endCount: 'getLocations getCountList getSessions', saveCount: 'getStock getSessions getAlerts getReorder getItemCard',
     absenPin: 'listAbsensi hariIniHR', absenAkun: 'listAbsensi hariIniHR', gantiPinSendiri: '',
