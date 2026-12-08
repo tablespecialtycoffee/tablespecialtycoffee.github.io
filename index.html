@@ -520,7 +520,7 @@ img,video,canvas,svg{max-width:100%}
     }
     var peran = { owner: 'pemilik', manager: 'admin', keuangan: 'admin' }[u.role];
     if (peran) {
-      k('listBon', { status: 'AKTIF' }); k('ringkasanHutang'); k('statusSinkronStok'); if (peran === 'pemilik') k('getSetelanBon', {});
+      k('listBon', { status: 'AKTIF' });
       k('getKasHarian', { tanggal: hari }); k('listKasHarian', { bulan: hari.slice(0, 7) });
       if (u.role !== 'keuangan') k('hariIniHR', { tanggal: hari });
       // Keuangan langsung terbuka tanpa menunggu pemeriksaan akun; server tetap memeriksa akun di setiap permintaan
