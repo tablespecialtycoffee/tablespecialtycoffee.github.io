@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="https://tablespecialtycoffee.github.io/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --paper:#F9F5ED; --sheet:#FFFDF8; --ink:#302C2B; --soft:#6B6460; --bean:#302C2B; --bean-ink:#F9F5ED;
@@ -392,7 +392,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
-<script src="https://tablespecialtycoffee.github.io/cepat.js?v=2"></script>
+<script src="https://tablespecialtycoffee.github.io/cepat.js?v=3"></script>
 </head>
 <body>
 <div id="membuka" role="status" aria-live="polite"><span class="sp" aria-hidden="true"></span><span>Membuka Orang &amp; shift…</span></div>
@@ -1599,6 +1599,7 @@ function masuk(d) {
     if ($('#membuka')) $('#membuka').remove();
 }
 if (C) C.atur({
+  token: function (t) { TOKEN = t; },
   tempat: function () { return ME ? $('main') : null; },
   ulang: function () { if (show.tab) { if (show.tab === 'hariini') ATURAN_SIAP = null; LOAD[show.tab](); } },
   kotor: function () { return !$('#jd-form').hidden || !!QM || !!$('#tm-list details[open]'); }
