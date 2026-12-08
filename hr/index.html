@@ -1162,7 +1162,7 @@ function bukaMenu(btn) {
 document.addEventListener('click', function (ev) { if (QM && !QM.el.contains(ev.target) && !QM.asal.contains(ev.target)) tutupMenu(); });
 window.addEventListener('resize', function () { tutupMenu(); });
 // ---------- Bagikan jadwal: satu gambar tegak (dan teks) untuk grup WhatsApp ----------
-// Dibaca staf, jadi alasan cuti tidak pernah ikut: semua yang tidak bertugas hanya "Libur".
+// Dibaca staf, jadi alasan cuti tidak pernah ikut: hari tidak bertugas dikosongkan.
 var BG = { no: 0, file: null, url: '' };
 var BG_WARNA = { pagi: '#9A6A12', siang: '#A84D20', malam: '#2F6B4F', s4: '#4F7CAC', s5: '#8A63B0', s6: '#B85C8A', s7: '#2F9A9A', s8: '#8A7F74' };
 function isiBagikan() {
@@ -1257,7 +1257,7 @@ function gambarBagikan(logo) {
       } else tulis(o.nama, P, y + t / 2, NM - 14, '600 #px ' + T, 34, INK);
       o.hari.forEach(function (l, i) {
         var x = P + NM + K * i, tx = x + K / 2;
-        if (!l.length) { tulis('Libur', tx, y + t / 2, K - 8, '500 #px ' + T, 27, SOFT, 'center'); return; }
+        if (!l.length) return;   // tidak bertugas: kotak dikosongkan
         var ts = (t - JR) / l.length - JR;
         l.forEach(function (s, n) {
           var j = jenisShift(s), p = PRESET.filter(function (q) { return q.j === j; })[0], yy = y + JR + n * (ts + JR), a = jamBagi(s.mulai), z = jamBagi(s.selesai);
