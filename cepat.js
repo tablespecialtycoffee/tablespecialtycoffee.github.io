@@ -4,6 +4,8 @@
  * 2. Baris status + tombol Perbarui di setiap layar.
  * 3. Kotak kirim: foto bon dan simpanan harian ditaruh di HP, dikirim dari aplikasi mana pun yang terbuka.
  *    Setiap kiriman membawa client_id; server mengembalikan hasil pertama bila kiriman diulang.
+ * 4. Bacaan yang diminta bersamaan digabung jadi satu permintaan (aksi "paket"), dan halaman awal menyiapkan data layar berikutnya.
+ * 5. Aplikasinya sendiri disimpan di HP (sw.js); versi baru diberitahukan di sini.
  *
  * Gaji, kasbon, karyawan, rincian bon/tagihan TIDAK pernah disimpan di HP (lihat SEGAR).
  * Kalau file ini gagal dimuat, aplikasi tetap jalan seperti biasa (window.TCCepat tidak ada).
@@ -33,6 +35,11 @@
     stok: kata('getBon getPayable getPrintSheet getTelegramStatus'),
     keu: kata('getBonDetail rekeningSupplier listGaji slipGaji listKasbon listKaryawan cekAbsen')
   };
+  // Bacaan berat dikirim sendiri supaya tidak menahan yang ringan; sisanya boleh digabung
+  var BERAT = kata('getTodayTasks getAlerts getMorningSummary getReorder getStock getVariance laporanBulan hariIniHR');
+  var GABUNG = { stok: kata('whoami'), keu: kata('listKaryawan listKasbon listGaji') };
+  ['stok', 'keu'].forEach(function (s) { Object.keys(BACA[s]).forEach(function (a) { if (!BERAT[a]) GABUNG[s][a] = 1; }); });
+  var PAKET_MAKS = 8, SIAP_MS = 10 * 60000;   // data yang disiapkan halaman awal tidak diambil ulang dalam 10 menit
   // Bergantung tanggal: data kemarin tidak boleh tampil hari ini
   var HARIAN = kata('getTodayTasks getLocations getCountList getMorningSummary getKasHarian hariIniHR getJadwal getReorder getAlerts');
   // Bukan baca, bukan tulis data
@@ -195,8 +202,82 @@
       throw e;
     });
   }
-  function bungkus(server, aksi, data, kirim) {
-    if (LEWAT[aksi]) return kirim();
+  // ---------- gabungkan bacaan yang diminta bersamaan ----------
+  var TUMPUK = {}, TANPA_PAKET = {};
+  function kirimPaket(server, l) {
+    var t = ls('tc_token') || '';
+    return kirimPos(server, 'paket', Object.assign(server === 'stok' ? { token: t } : { pw: 'STOK:' + t }, { daftar: l.map(function (x) { return { action: x.aksi, data: x.data || {} }; }) }))
+      .catch(function (e) { if (/tidak dikenal/i.test(e.message)) TANPA_PAKET[server] = true; throw e; });   // server belum diperbarui
+  }
+  function gabung(server, aksi, data, kirim) {
+    if (TANPA_PAKET[server] || !GABUNG[server][aksi] || (data && data.token) || !ls('tc_token')) return kirim();
+    return new Promise(function (ok, gagal) {
+      if (!TUMPUK[server]) {
+        TUMPUK[server] = [];
+        setTimeout(function () {
+          var l = TUMPUK[server]; TUMPUK[server] = null;
+          while (l.length) kuras1(server, l.splice(0, PAKET_MAKS));
+        }, 25);
+      }
+      TUMPUK[server].push({ aksi: aksi, data: data, kirim: kirim, ok: ok, gagal: gagal });
+    });
+  }
+  function kuras1(server, l) {
+    // Yang gagal di dalam paket dikirim ulang sendiri: aplikasi memperpanjang sesi dan menampilkan pesannya seperti biasa.
+    var sendiri = function (x) { x.kirim().then(x.ok, x.gagal); };
+    if (l.length === 1) return sendiri(l[0]);
+    var habis = function (x) { return !!x && !x.ok && sesiHabis({ code: x.code, message: x.error }); };
+    kirimPaket(server, l).then(function (h) {   // sesi habis: perpanjang sekali untuk semua, bukan satu per satu
+      return h.every(habis) ? sesiBaru().then(function () { return kirimPaket(server, l); }) : h;
+    }).then(function (h) { l.forEach(function (x, i) { if (h[i] && h[i].ok) x.ok(h[i].data); else sendiri(x); }); }, function () { l.forEach(sendiri); });
+  }
+  /* Halaman awal: isi dulu data layar yang mungkin dibuka berikutnya. daftar = [{ server, aksi, data }]. Gagal = diam saja.
+   * Hanya aksi di BACA; gaji, kasbon, karyawan, rincian bon (SEGAR) tidak pernah disiapkan. */
+  function siapkan(daftarSiap) {
+    var n = navigator.connection || {};
+    if (!uid() || !ls('tc_token') || navigator.onLine === false || n.saveData || /2g/.test(n.effectiveType || '')) return Promise.resolve(0);
+    var isi = 0;
+    return Promise.all(daftarSiap.filter(function (x) { return BACA[x.server][x.aksi] && !tertunda(x); }).map(function (x) {
+      var k = kunci(x.server, x.aksi, x.data);
+      return ambilData(k).then(function (e) { return G.baca[k] || (e && Date.now() - e.t < SIAP_MS) ? null : { server: x.server, aksi: x.aksi, data: x.data, k: k }; });
+    })).then(function (l) {
+      return Promise.all(['stok', 'keu'].map(function (s) {
+        var tugas = [], punya = l.filter(function (x) { return x && x.server === s; }), ringan = punya.filter(function (x) { return !BERAT[x.aksi]; });
+        while (ringan.length) tugas.push([s, ringan.splice(0, PAKET_MAKS)]);
+        punya.forEach(function (x) { if (BERAT[x.aksi]) tugas.push([s, [x]]); });
+        return tugas.reduce(function (p, t) {   // satu per satu di tiap server: tidak berebut dengan layar yang sedang dibuka
+          return p.then(function () {
+            if (TANPA_PAKET[t[0]] || document.visibilityState === 'hidden') return;
+            var v = VERSI;
+            return kirimPaket(t[0], t[1]).then(function (h) {
+              return Promise.all(t[1].map(function (x, i) {
+                if (!h[i] || !h[i].ok || v !== VERSI || x.k !== kunci(x.server, x.aksi, x.data)) return;
+                isi++; return taruhData(x.k, JSON.stringify(h[i].data === undefined ? null : h[i].data), Date.now());
+              }));
+            }, function () {});
+          });
+        }, Promise.resolve());
+      }));
+    }).then(function () { return isi; });
+  }
+
+  // Sesi server berakhir setelah 6 jam tidak dipakai (mis. pagi hari). Bila sudah pasti habis, perpanjang dulu sekali
+  // daripada menunggu setiap permintaan ditolak. Catatan waktu terikat pada tokennya.
+  var SESI_MS = 6 * 3600000;
+  function catatSesi() { var t = ls('tc_token'); if (t) lsSet('tc_sesi', t.slice(0, 12) + '|' + Date.now()); }
+  function siapSesi() {
+    var t = ls('tc_token'), c = String(ls('tc_sesi') || '').split('|');
+    if (!t || c[0] !== t.slice(0, 12) || Date.now() - Number(c[1]) < SESI_MS) return null;
+    return sesiBaru().catch(function () {});   // gagal: permintaan tetap dikirim, aplikasi menanganinya seperti biasa
+  }
+  function bungkus(server, aksi, data, kirim1) {
+    var kirim2 = function () { return gabung(server, aksi, data, kirim1); };
+    var kirim = function () {
+      var s = siapSesi(), p = s ? s.then(kirim2) : kirim2();
+      return server === 'stok' ? p.then(function (d) { catatSesi(); return d; }) : p;
+    };
+    if (aksi === 'whoami') return kirim();
+    if (LEWAT[aksi]) return kirim1();
     if (BACA[server][aksi] || SEGAR[server][aksi]) return baca(server, aksi, data, kirim);
     return tulis(server, aksi, data, kirim);
   }
@@ -238,14 +319,14 @@
     return fetch(SERVER[server], { method: 'POST', body: JSON.stringify({ action: aksi, payload: payload }), credentials: 'omit', signal: c ? c.signal : undefined })
       .then(function (r) { if (r.ok === false) throw new Error('HTTP'); return r.json(); })
       .then(null, function () { var e = new Error('Belum terhubung ke server.'); e.network = true; throw e; })
-      .then(function (r) { clearTimeout(t); if (r && r.ok) return r.data; var e = new Error(r && r.error || 'Gagal.'); e.code = r && r.code; throw e; }, function (e) { clearTimeout(t); throw e; });
+      .then(function (r) { clearTimeout(t); if (r && r.ok) { if (server === 'stok' && payload.client_id) catatSesi(); return r.data; } var e = new Error(r && r.error || 'Gagal.'); e.code = r && r.code; throw e; }, function (e) { clearTimeout(t); throw e; });
   }
   var lanjutSesi = null;
   function sesiBaru() {
     if (lanjutSesi) return lanjutSesi;
     var u = ls('tc_last_user'), tr = u && ls('tc_trust_' + u);
     if (!tr) return Promise.reject(Object.assign(new Error('Masuk dulu di halaman awal Table Coffee.'), { code: 'NEED_LOGIN' }));
-    lanjutSesi = kirimPos('stok', 'resume', { user_id: u, trust: tr }).then(function (d) { lsSet('tc_trust_' + u, d.trust); lsSet('tc_token', d.token); return d; });
+    lanjutSesi = kirimPos('stok', 'resume', { user_id: u, trust: tr }).then(function (d) { lsSet('tc_trust_' + u, d.trust); lsSet('tc_token', d.token); catatSesi(); if (CFG.token) CFG.token(d.token); return d; });
     lanjutSesi.then(function () { lanjutSesi = null; }, function () { lanjutSesi = null; });
     return lanjutSesi;
   }
@@ -354,7 +435,7 @@
     '.tcc-kirim>button{box-shadow:0 4px 16px rgba(48,44,43,.16)}.tcc-kirim>button.bad{color:var(--c-err);border-color:var(--c-err)}' +
     '.tcc-isi{width:min(380px,calc(100vw - 24px));max-height:50vh;overflow:auto;margin-bottom:8px;background:var(--c-bg);border:1px solid var(--c-line);border-radius:12px;padding:4px 14px;box-shadow:0 8px 28px rgba(48,44,43,.2)}' +
     '.tcc-it{padding:11px 0;border-top:1px solid var(--c-line);overflow-wrap:anywhere}.tcc-it:first-child{border-top:0}.tcc-it b{font-weight:600}.tcc-it p{margin:2px 0 0;color:var(--c-soft);font-size:14px}.tcc-it p.bad{color:var(--c-err)}.tcc-it p.ok{color:var(--c-ok)}.tcc-it div{display:flex;gap:8px;margin-top:8px}' +
-    '.tcc-toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:70;width:min(440px,calc(100vw - 24px));background:#302C2B;color:#F9F5ED;border:1px solid #5A5350;border-radius:10px;padding:12px 14px;box-shadow:0 8px 28px rgba(48,44,43,.28)}.tcc-toast.bad{background:#8F2A20;border-color:#8F2A20;color:#fff}' +
+    '.tcc-toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:70;width:min(440px,calc(100vw - 24px));background:#302C2B;color:#F9F5ED;border:1px solid #5A5350;border-radius:10px;padding:12px 14px;box-shadow:0 8px 28px rgba(48,44,43,.28)}.tcc-versi{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}.tcc-versi div{display:flex;gap:8px;margin-top:10px}.tcc-toast.bad{background:#8F2A20;border-color:#8F2A20;color:#fff}' +
     '.tcc [hidden],.tcc[hidden]{display:none!important}@media print{.tcc{display:none!important}}';
   document.head.appendChild(css);
   var IK = {
@@ -447,6 +528,29 @@
     clearTimeout(tT); tT = setTimeout(function () { elT.hidden = true; }, bad ? 9000 : 6000);
   }
 
+  // ---------- versi baru aplikasi (sw.js) ----------
+  var disentuh = false;
+  ['pointerdown', 'keydown'].forEach(function (n) { window.addEventListener(n, function (e) { if (e.isTrusted) disentuh = true; }, true); });
+  function versiBaru() {
+    var k = 'tc_versi_muat', t = 0;
+    try { t = Number(sessionStorage.getItem(k)) || 0; } catch (e) { t = Date.now(); }
+    if (!disentuh && performance.now() < 8000 && Date.now() - t > 10 * 60000) {   // baru dibuka dan belum dipakai: langsung ke versi baru, sekali
+      try { sessionStorage.setItem(k, String(Date.now())); } catch (e) { return; }
+      location.reload(); return;
+    }
+    if (document.querySelector('.tcc-versi')) return;
+    var el = document.createElement('div');
+    el.className = 'tcc tcc-toast tcc-versi'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span>Versi baru aplikasi sudah siap. Simpan dulu isian Anda, lalu muat ulang.</span><div><button type="button" data-muat>Muat ulang</button><button type="button">Nanti</button></div>';
+    el.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-muat')) location.reload(); else el.remove(); };
+    document.body.appendChild(el);
+  }
+  if ('serviceWorker' in navigator && (location.hostname === 'tablespecialtycoffee.github.io' || window.TC_SW)) {
+    navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.tc === 'versi-baru') versiBaru(); });
+    var daftarSw = function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); };
+    if (document.readyState === 'complete') daftarSw(); else window.addEventListener('load', daftarSw);
+  }
+
   // ---------- akun ----------
   function saya(k, isi) {   // identitas terakhir, supaya aplikasi terbuka tanpa menunggu
     var key = [uid(), 'saya', k].join('|');
@@ -479,7 +583,7 @@
 
   window.TCCepat = {
     atur: function (c) { CFG = c; stLama = ''; gambar(); gambarAntre(); bangun(); },
-    layar: layar, bungkus: bungkus, ubah: ubah, antre: antre, belum: belum, hapus: hapus, perbarui: perbarui, toast: toast, bonDicek: bonDicek, gambar: gambarAntre,
+    layar: layar, bungkus: bungkus, siapkan: siapkan, ubah: ubah, antre: antre, belum: belum, hapus: hapus, perbarui: perbarui, toast: toast, bonDicek: bonDicek, gambar: gambarAntre,
     saya: saya, keluar: keluar, teksKeluar: teksKeluar, sesiBaru: sesiBaru, jaringan: jaringan, sesiHabis: sesiHabis, kunci: kunci, intip: function (s, a, d) { return uid() ? ambilData(kunci(s, a, d)).then(function (e) { return e ? JSON.parse(e.json) : null; }) : Promise.resolve(null); }
   };
   // bersih-bersih: data lama dan riwayat bon lebih dari 7 hari

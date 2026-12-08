@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --paper:#F9F5ED; --sheet:#FFFDF8; --ink:#302C2B; --soft:#6B6460; --line:#E2D9CA;
@@ -156,7 +156,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
 </style>
-<script src="https://tablespecialtycoffee.github.io/cepat.js?v=2"></script>
+<script src="https://tablespecialtycoffee.github.io/cepat.js?v=3"></script>
 </head>
 <body>
 <main class="gate" id="gate" aria-labelledby="g-word">
@@ -484,12 +484,12 @@ img,video,canvas,svg{max-width:100%}
     $('apps').classList.toggle('solo', !mgr || keu);
     $('stok-desc').textContent = mgr ? 'Opname, barang masuk, waste, reorder, foto bon' : 'Tugas, jadwal, opname, barang masuk, waste';
     $('m-task').textContent = '\u2013'; $('m-bar').style.width = '0';
-    if (keu) return;
-    api('getTodayTasks').then(function (d) {
+    if (keu) { siapkan(u, izin); return; }
+    var a = api('getTodayTasks').then(function (d) {
       $('m-task').textContent = d.total ? d.done + ' dari ' + d.total + ' selesai' : 'Tidak ada tugas';
       $('m-bar').style.width = (d.total ? Math.round(d.done / d.total * 100) : 0) + '%';
     }).catch(gagal);
-    api('getJadwal', { hari: 14 }).then(function (d) {
+    var b = api('getJadwal', { hari: 14 }).then(function (d) {
       var j = d.jadwal.filter(function (x) { return x.user_id === u.user_id; })[0];
       var hariIni = d.hari[0];
       if (!j) { $('m-shift').textContent = 'Belum dijadwalkan'; return; }
@@ -497,6 +497,34 @@ img,video,canvas,svg{max-width:100%}
       $('m-shift-l').textContent = j.tanggal === hariIni ? 'Shift hari ini' : 'Shift berikutnya';
       $('m-shift').textContent = (j.tanggal === hariIni ? '' : tgl + ' \u00b7 ') + j.mulai + '\u2013' + j.selesai;
     }).catch(gagal);
+    Promise.all([a, b]).then(function () { siapkan(u, izin); });
+  }
+  // Setelah beranda tampil: ambil dulu data layar yang biasa dibuka akun ini. Isi "data" harus sama persis dengan yang
+  // diminta layarnya (openMasuk, openResep di Stok; loadBon di Keuangan; LOAD.hariini & LOAD.jadwal di HR).
+  var sudahSiap = false;
+  function siapkan(u, izin) {
+    if (!C || sudahSiap) return;
+    sudahSiap = true;
+    var boleh = function (k) { return izin.indexOf(k) >= 0; }, l = [];
+    var s = function (aksi, data) { l.push({ server: 'stok', aksi: aksi, data: data }); }, k = function (aksi, data) { l.push({ server: 'keu', aksi: aksi, data: data }); };
+    var d = new Date(), ymd = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+    var hari = ymd(d), senin = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
+    if (u.role !== 'keuangan') {
+      s('getJadwal', { dari: senin, hari: 7 }); s('getAturanHr');
+      if (boleh('hitung')) s('getLocations');
+      if (boleh('masuk')) { s('getMovementItems'); s('getReceivable'); s('listBons'); }
+      if (boleh('produksi')) s('getPrepItems');
+      if (boleh('resep')) s('listRecipes');
+    }
+    var peran = { owner: 'pemilik', manager: 'admin', keuangan: 'admin' }[u.role];
+    if (peran) {
+      k('listBon', { status: 'AKTIF' }); k('ringkasanHutang'); k('statusSinkronStok'); if (peran === 'pemilik') k('getSetelanBon', {});
+      k('getKasHarian', { tanggal: hari }); k('listKasHarian', { bulan: hari.slice(0, 7) });
+      if (u.role !== 'keuangan') k('hariIniHR', { tanggal: hari });
+      // Keuangan langsung terbuka tanpa menunggu pemeriksaan akun; server tetap memeriksa akun di setiap permintaan
+      C.saya('keu').then(function (x) { if (!x) C.saya('keu', { role: peran, nama: u.name }); });
+    }
+    setTimeout(function () { C.siapkan(l); }, 400);
   }
   // sesi berakhir di server (mis. dikeluarkan owner): kembali ke layar masuk
   function gagal(e) { if (e.code === 'NEED_LOGIN' || e.code === 'AUTH' || e.code === 'SESSION') { sset('local', 'tc_token', null); mulai(); } }
@@ -532,7 +560,7 @@ img,video,canvas,svg{max-width:100%}
     render();
   }).catch(function () {});
   window.TC = { mulai: mulai };
-  if (C) C.atur({ tempat: function () { return $('home').hidden ? null : $('segar'); }, ulang: bukaBeranda, kotor: function () { return !$('gpin').hidden; } });
+  if (C) C.atur({ token: function (t) { S.token = t; }, tempat: function () { return $('home').hidden ? null : $('segar'); }, ulang: bukaBeranda, kotor: function () { return !$('gpin').hidden; } });
   mulai();
 
   // Tombol "Pasang di layar utama" (Android/Chrome). iPhone: Bagikan › Tambah ke Layar Utama.
