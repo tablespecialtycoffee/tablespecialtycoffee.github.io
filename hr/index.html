@@ -124,18 +124,41 @@ input::placeholder{color:var(--soft)}
 .icon-btn{all:unset;cursor:pointer;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--sheet)}
 .icon-btn:hover{border-color:var(--soft)}
 .icon-btn svg{width:20px;height:20px}
-.cal{background:var(--sheet);border:1px solid var(--line);border-radius:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.cal table{min-width:760px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px}
-.cal th,.cal td{border-bottom:1px solid var(--line);padding:6px;vertical-align:middle}
-.cal tr:last-child td{border-bottom:0}
-.cal thead th{position:sticky;top:0;background:var(--sheet);text-align:center;padding:12px 4px 10px;font-weight:600;color:var(--ink);font-size:13px}
-.cal thead th small{display:block;font-weight:500;color:var(--soft);font-size:12px;margin-top:2px}
-.cal thead th.today{color:var(--bean)}
-.cal thead th.today small{display:table;margin:3px auto 0;padding:1px 8px;border-radius:999px;background:var(--bean);color:var(--bean-ink);font-weight:600}
-.cal td.today{background:color-mix(in srgb,var(--bean) 4%,transparent)}
-.cal .col-org{width:172px;position:sticky;left:0;z-index:1;background:var(--sheet);text-align:left;border-right:1px solid var(--line)}
-.cal .col-jam{width:64px;text-align:right;color:var(--soft);font-size:13px;white-space:nowrap}
+.cal{--garis:color-mix(in srgb,var(--line) 60%,var(--sheet));--kini:color-mix(in srgb,var(--roast) 9%,var(--sheet));
+  background:var(--sheet);border:1px solid var(--line);border-radius:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cal table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px}
+.cal th,.cal td{border-bottom:1px solid var(--garis);padding:8px 4px;vertical-align:top}
+.cal td{position:relative}
+.cal tbody tr:last-child th,.cal tbody tr:last-child td{border-bottom:0}
+.cal thead th{background:var(--sheet);text-align:center;vertical-align:bottom;padding:14px 4px 10px;border-bottom-color:var(--line)}
+.cal thead th small{display:block;font:500 13px/1.2 var(--text);color:var(--soft)}
+.cal thead th b{display:grid;place-items:center;width:34px;height:34px;margin:3px auto 0;border-radius:50%;font:700 19px/1 var(--display);color:var(--ink)}
+.cal thead th.today{background:var(--kini)}
+.cal thead th.today small{color:var(--ink);font-weight:600}
+.cal thead th.today b{background:var(--bean);color:var(--bean-ink)}
+.cal td.today{background:var(--kini)}
+.cal .col-org{width:172px;position:sticky;left:0;z-index:2;background:var(--sheet);text-align:left;padding-left:16px;padding-right:8px}
+.cal tbody .col-org{padding-top:13px}
+.cal .col-jam{width:76px;text-align:right;padding-right:16px;color:var(--soft);font-size:13px;white-space:nowrap}
+.cal tbody .col-jam{padding-top:22px}
+.cal thead .col-org,.cal thead .col-jam{font:500 13px/1.2 var(--text);color:var(--soft);padding-bottom:18px}
+.cal thead .col-org{text-align:left}.cal thead .col-jam{text-align:right}
 .cal .col-jam b{display:block;color:var(--ink);font:700 15px/1.2 var(--display)}
+@media (hover:hover){.cal tbody tr:not(.grp):hover .col-org{background:color-mix(in srgb,var(--line) 22%,var(--sheet))}}
+@media (min-width:1000px){
+  .cal{overflow:visible}
+  .cal thead th{position:sticky;top:var(--kepala,0);z-index:3}
+  .cal thead .col-org{z-index:4;border-top-left-radius:13px}.cal thead .col-jam{border-top-right-radius:13px}
+  .cal tfoot .col-org,.cal tbody:last-child tr:last-child .col-org{border-bottom-left-radius:13px}
+}
+/* blok shift di tabel minggu: jam dulu, nama shift di bawahnya */
+.cal .sh,.days .sh{min-height:48px;padding:7px 10px;border:0;border-radius:10px;text-align:left;background:color-mix(in srgb,var(--c) 24%,var(--sheet));transition:background .12s}
+.cal .sh .jm,.days .sh .jm{font:600 14px/1.25 var(--text);color:var(--ink);white-space:nowrap}
+.sh .nm3{display:block;font:500 12px/1.3 var(--text);color:color-mix(in srgb,var(--c) 45%,var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .cutic{align-content:center;min-height:48px;border-radius:10px}.cal .cutic + .sh{margin-top:4px}
+.cal .off{min-height:48px}.cal .off>span{grid-area:1/1}
+@media (max-width:1000px){.cal .sh{padding-left:6px;padding-right:4px}.cal .sh .jm{font-size:13px;line-height:1.35}}
+.cal button.sh:hover,.days button.sh:hover{background:color-mix(in srgb,var(--c) 32%,var(--sheet))}
 .sh{all:unset;box-sizing:border-box;display:block;width:100%;padding:7px 6px;border-radius:9px;text-align:center;font:600 13px/1.25 var(--text);
   background:color-mix(in srgb,var(--c) 22%,var(--sheet));color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 55%,transparent)}
 .sh + .sh{margin-top:4px}
@@ -148,7 +171,7 @@ button.sh:hover{border-color:var(--c)}
 button.off{cursor:pointer;border:1px dashed transparent}
 button.off:hover,button.off:focus-visible{border-color:var(--line);color:var(--ink)}
 button.off:hover::after{content:" + shift"}
-.cal tfoot td{color:var(--soft);font-size:12px;text-align:center;border-top:1px solid var(--line);border-bottom:0;padding:9px 4px}
+.cal tfoot td{color:var(--soft);font-size:13px;text-align:center;border-top:1px solid var(--line);border-bottom:0;padding:11px 4px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 2px 0;font-size:13px;color:var(--soft)}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .legend i{width:10px;height:10px;border-radius:3px;background:color-mix(in srgb,var(--c) 40%,var(--sheet));border:1px solid var(--c)}
@@ -181,24 +204,25 @@ button.off:hover::after{content:" + shift"}
 .cutic small{display:block;font:500 11px/1.2 var(--text);letter-spacing:0;margin-top:2px}
 .hi-cuti{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 14px;font-size:14px}
 .hi-cuti b{font-weight:700}
-.dline .cutic{min-height:0;padding:6px 10px;min-width:112px}
+.dline .cutic{min-height:48px;padding:6px 10px;width:112px;flex:none;border-radius:10px}
 /* grid beban kerja (manager/owner) */
-.ringkas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 10px}
-.ringkas div{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
-.ringkas span{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ringkas b{font:700 20px/1 var(--display)}
+.ringkas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 12px;background:var(--sheet);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ringkas div{padding:12px 16px;min-width:0;box-shadow:-1px 0 0 var(--line)}
+.ringkas span{display:block;font-size:13px;line-height:1.3;color:var(--soft)}
+.ringkas b{display:block;margin-top:4px;font:700 22px/1.1 var(--display)}
 .ringkas .kurang b{color:var(--due)}
-@media (max-width:700px){.ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}.saring{display:none}}
+@media (max-width:700px){.ringkas{grid-template-columns:repeat(2,minmax(0,1fr))}.ringkas div{box-shadow:-1px -1px 0 var(--line)}}
 .saring{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 10px}
 .saring .lbl{font-size:13px;color:var(--soft);margin-right:2px}
-.fchip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;color:var(--soft)}
+.fchip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;color:var(--soft)}
 .fchip i{width:9px;height:9px;border-radius:3px;background:var(--c)}
-.fchip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);background:var(--sheet)}
+.fchip[aria-pressed="true"]{color:var(--ink);background:var(--sheet)}
+.fchip[aria-pressed="false"]{border-style:dashed}.fchip[aria-pressed="false"] i{opacity:.35}
 .fchip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .saring .tandai{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-left:auto;cursor:pointer;min-height:34px}
 .saring .tandai input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--bean)}
-.cal tr.grp th{background:color-mix(in srgb,var(--line) 35%,var(--sheet));padding:0;text-align:left}
-.cal tr.grp button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;font-size:13px;font-weight:700}
+.cal tr.grp th{background:color-mix(in srgb,var(--line) 28%,var(--sheet));padding:0;text-align:left}
+.cal tr.grp button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:9px 16px;font-size:13px;font-weight:700}
 .grp-pj{font-weight:600;color:var(--soft)}.grp-pj b{color:var(--ink)}
 .tl-grp{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:12px 0 8px;border-top:1px solid var(--line);font-size:13px}.tl-grp>b{font-weight:700}
 .pj-ringkas{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 12px;font-size:14px;color:var(--soft)}.pj-ringkas b{color:var(--ink)}
@@ -214,17 +238,20 @@ button.off:hover::after{content:" + shift"}
 .sh .kd{display:block;font:700 12px/1.1 var(--display);letter-spacing:.06em}
 .sh .jm{display:block;font-size:12px;font-weight:500;color:color-mix(in srgb,var(--ink) 80%,transparent)}
 .cal .sh.redup{opacity:.22}
-.cal td.kurang,.cal th.kurang{background:color-mix(in srgb,var(--due) 7%,transparent)}
-.cal th.kurang small{color:var(--due)}
+.cal td.kurang,.cal thead th.kurang{background:color-mix(in srgb,var(--due) 9%,var(--sheet))}
+.cal thead th.kurang small{color:var(--due)}
 .cal tfoot td.kurang{color:var(--due);font-weight:600}
 button.off:hover::after{content:none}
 button.off .plus{opacity:0;font-size:18px;line-height:1;transition:opacity .12s}
 button.off:hover .plus,button.off:focus-visible .plus,button.off[aria-expanded="true"] .plus{opacity:1}
 button.off:hover .lb,button.off:focus-visible .lb,button.off[aria-expanded="true"] .lb{display:none}
 @media (hover:none){button.off .plus{opacity:.55}button.off .lb{display:none}}
-button.off.lagi{min-height:30px;margin-top:4px;font-size:16px}
-button.off.lagi span{opacity:.55}
-button.off.lagi:hover span,button.off.lagi:focus-visible span{opacity:1}
+/* tambah shift kedua: di sudut shift terakhir, tidak memakan tinggi baris */
+button.off.lagi{position:relative;margin:-28px 4px 4px auto;width:24px;min-height:24px;border:0;border-radius:8px;color:var(--soft);font-size:17px;line-height:1;transition:background .15s,color .15s}
+.cal td:hover button.off.lagi,button.off.lagi:focus-visible,button.off.lagi[aria-expanded="true"]{background:var(--sheet);color:var(--ink)}
+.cal td button.off.lagi:hover{background:var(--bean);color:var(--bean-ink)}
+@media (hover:hover) and (max-width:1000px){button.off.lagi:not(:focus-visible):not([aria-expanded="true"]){opacity:0}.cal td:hover button.off.lagi{opacity:1}}
+@media (hover:none){button.off.lagi{margin:0;width:100%;min-height:44px}}
 .qmenu{position:absolute;z-index:30;min-width:220px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
 .qmenu .qh{font-size:12px;color:var(--soft);padding:6px 10px 4px}
 .qmenu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:600}
@@ -233,25 +260,31 @@ button.off.lagi:hover span,button.off.lagi:focus-visible span{opacity:1}
 .qmenu button:hover,.qmenu button:focus-visible{background:color-mix(in srgb,var(--line) 45%,transparent);outline:none}
 .qmenu button[disabled]{opacity:.5;cursor:wait}
 .qmenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+@media (max-width:700px){
+  #jd-tools:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  #jd-tools .btn{min-height:44px;padding:9px 8px}
+  #jd-tampil[hidden]~#jd-baru{grid-column:1/-1}
+}
 /* tampilan HP: daftar per hari */
 .days,.pj-ringkas.hp-saja{display:none}
 @media (max-width:700px){
-  .cal.semua-hp{display:none}
+  .cal.semua-hp,.saring.mg{display:none}
   .days{display:block}
   .pj-ringkas.hp-saja{display:flex}
   .dgrp{margin:8px 0 2px;font-size:12px;font-weight:700;color:var(--soft)}.dgrp:first-child{margin-top:0}
 }
 .dcard{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .dcard .dd{text-align:center;padding-top:2px}
-.dcard .dd b{display:block;font:800 24px/1 var(--display)}
-.dcard .dd span{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
-.dcard.today .dd b,.dcard.today .dd span{color:var(--bean)}
-.dcard.today .dd{background:color-mix(in srgb,var(--bean) 8%,transparent);border-radius:10px;padding:6px 0}
+.dcard .dd b{display:grid;place-items:center;width:40px;height:40px;margin:2px auto 0;border-radius:50%;font:700 22px/1 var(--display)}
+.dcard .dd span{font-size:13px;color:var(--soft)}
+.dcard.today .dd span{color:var(--ink);font-weight:600}
+.dcard.today .dd b{background:var(--bean);color:var(--bean-ink)}
 .dline{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.dline .sh{width:auto;min-width:112px;flex:none}
+.dline .sh{width:112px;margin:0;flex:none}
+.dline .who small{display:block;font-size:13px;font-weight:400;color:var(--soft);overflow:hidden;text-overflow:ellipsis}
 .dline .who{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dcard .none{color:var(--soft);font-size:14px;padding-top:6px}
-.dcard .tambah{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--soft);padding:6px 0}
+.dcard .none{color:var(--soft);font-size:15px;padding:11px 0}
+.dcard .tambah{all:unset;cursor:pointer;font-size:14px;font-weight:600;color:var(--soft);display:inline-flex;align-items:center;min-height:44px}
 .dcard .tambah:hover{color:var(--ink)}
 
 /* ---------- hari ini: garis waktu ---------- */
@@ -780,14 +813,8 @@ function jalurShift(list) {
 }
 function gayaJalur(s, n) { return n > 1 ? ';top:calc(' + s.jalur + '*var(--tj) + 3px);bottom:auto;height:calc(var(--tj) - 6px)' : ''; }
 function jamTeks(m) { var j = Math.floor(m / 60), r = m % 60; return j + (r ? ',' + String(Math.round(r / 6)) : '') + ' j'; }
-function blokShift(s, tag, nama) {
-  var isi = (nama ? esc(nama) + '<span class="t2">' : '') + esc(s.mulai) + '–' + esc(s.selesai) + (nama ? '</span>' : '') + (s.catatan && !nama ? '<span class="nt">' + esc(s.catatan) + '</span>' : '');
-  var label = (nama ? nama + ', ' : '') + s.mulai + ' sampai ' + s.selesai + (s.catatan ? ', ' + s.catatan : '');
-  return tag === 'button' ? '<button class="sh ' + jenisShift(s) + '" type="button" data-id="' + esc(s.jadwal_id) + '" aria-label="Ubah shift ' + esc(label) + '">' + isi + '</button>'
-    : '<div class="sh ' + jenisShift(s) + '" title="' + esc(label) + '">' + isi + '</div>';
-}
-function legenda() {
-  return '<div class="legend">' + PRESET.map(function (p) { return '<span><i style="--c:var(--' + p.j + ')"></i><b>' + esc(KODE[p.j]) + '</b> ' + esc(p.t) + ' ' + jamPendek(p) + '</span>'; }).join('') + '</div>';
+function legenda(tanpaKode) {
+  return '<div class="legend">' + PRESET.map(function (p) { return '<span><i style="--c:var(--' + p.j + ')"></i>' + (tanpaKode ? '' : '<b>' + esc(KODE[p.j]) + '</b> ') + esc(p.t) + ' ' + jamPendek(p) + '</span>'; }).join('') + '</div>';
 }
 
 // ---------- HARI INI ----------
@@ -874,12 +901,17 @@ JD.tutup = {};
 JD.tandai = ambil('hr_tandai_kurang') === '1';
 JD.mode = { jam: 'jam', grafik: 'grafik' }[ambil('hr_jadwal_mode')] || 'minggu';
 JD.tgl = '';   // hari yang dibuka di tampilan Per jam
-function sel(s, tag) {
+function sel(s, tag, isi) {
   var j = jenisShift(s), label = s.nama + ', ' + s.mulai + ' sampai ' + s.selesai + (s.catatan ? ', ' + s.catatan : '');
-  var isi = '<span class="kd">' + esc(KODE[j]) + '</span><span class="jm">' + esc(s.mulai.replace(':00', '') + '–' + s.selesai.replace(':00', '')) + '</span>';
+  isi = isi || '<span class="kd">' + esc(KODE[j]) + '</span><span class="jm">' + esc(s.mulai.replace(':00', '') + '–' + s.selesai.replace(':00', '')) + '</span>';
   var c = 'sh ' + j + (JD.mati[j] ? ' redup' : '');
   return tag === 'button' ? '<button class="' + c + '" type="button" data-id="' + esc(s.jadwal_id) + '" title="' + esc(label) + '" aria-label="Ubah shift ' + esc(label) + '">' + isi + '</button>'
     : '<div class="' + c + '" title="' + esc(label) + '">' + isi + '</div>';
+}
+/** Blok shift di tabel minggu: jam + nama shift lengkap (sel() memakai kode 3 huruf untuk grafik yang sempit). */
+function selMinggu(s, tag) {
+  var j = jenisShift(s), p = PRESET.filter(function (x) { return x.j === j; })[0];
+  return sel(s, tag, '<span class="jm">' + esc(jamPendek({ m: s.mulai, s: s.selesai })) + '</span><span class="nm3">' + esc(p ? p.t : KODE[j]) + '</span>');
 }
 function gambarJadwal(d) {
   if (d) { pakaiAturan(d.aturan_hr); pakaiTampilan(d); }
@@ -889,6 +921,7 @@ function gambarJadwal(d) {
   var banyak = d.semua || d.lihat === 'tim' || d.lihat === 'semua';   // melihat orang lain; d.semua = juga boleh mengubah
   $('#jd-tampil').hidden = ME.role !== 'owner';
   tutupMenu();
+  document.documentElement.style.setProperty('--kepala', $('.top').offsetHeight + 'px');   // judul hari menempel di bawah menu
   $('#jd-range').textContent = FMT_PENDEK.format(dariYmd(d.dari)) + ' – ' + FMT_PENDEK.format(dariYmd(d.sampai));
   $('#jd-tools').hidden = !d.semua;
   $('#jd-kini').hidden = d.dari === senin(hariIni());
@@ -903,7 +936,7 @@ function gambarJadwal(d) {
   d.jadwal.forEach(function (s) { if (perHari[s.tanggal]) perHari[s.tanggal][s.user_id] = 1; });
   var kurang = function (h) { return d.semua && JD.tandai && Object.keys(perHari[h]).length < MIN_ORANG; };
   var head = '<thead><tr><th class="col-org" scope="col">Orang</th>' + d.hari.map(function (h, i) {
-    return '<th scope="col" class="' + (h === t ? 'today ' : '') + (kurang(h) ? 'kurang' : '') + '">' + HR[i] + '<small>' + (h === t ? 'Hari ini' : FMT_PENDEK.format(dariYmd(h))) + '</small></th>';
+    return '<th scope="col" class="' + (h === t ? 'today ' : '') + (kurang(h) ? 'kurang' : '') + '"' + (h === t ? ' aria-current="date"' : '') + ' aria-label="' + esc(labelHari(h)) + '"><small>' + (h === t ? 'Hari ini' : HR[i]) + '</small><b>' + dariYmd(h).getDate() + '</b></th>';
   }).join('') + '<th class="col-jam" scope="col">Jam</th></tr></thead>';
   var baris = function (o) {
     var total = 0;
@@ -913,7 +946,7 @@ function gambarJadwal(d) {
       var ct = (d.cuti || []).filter(function (x) { return x.tanggal === h && x.user_id === o.id; })[0];
       if (ct && ct.status === 'DISETUJUI') return '<td class="' + (h === t ? 'today ' : '') + (kurang(h) ? 'kurang' : '') + '"><div class="cutic" title="' + esc(o.nama + ': ' + (JENIS_CUTI[ct.jenis] || ct.jenis) + ', disetujui') + '">' + esc(KODE_CUTI[ct.jenis] || ct.jenis) + '</div></td>';
       var minta = ct ? '<div class="cutic minta" title="' + esc(o.nama + ' minta ' + (JENIS_CUTI[ct.jenis] || ct.jenis).toLowerCase() + ', belum diputus') + '">' + esc(KODE_CUTI[ct.jenis] || ct.jenis) + '?<small>menunggu</small></div>' : '';
-      var c = minta + list.map(function (s) { return sel(s, tag); }).join('') + (list.length && d.semua ? '<button class="off lagi" type="button" data-cepat="' + h + '" data-uid="' + esc(o.id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift lain untuk ' + esc(o.nama) + ' ' + esc(labelHari(h)) + '"><span aria-hidden="true">+</span></button>' : '') ||
+      var c = minta + list.map(function (s) { return selMinggu(s, tag); }).join('') + (list.length && d.semua ? '<button class="off lagi" type="button" data-cepat="' + h + '" data-uid="' + esc(o.id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift lain untuk ' + esc(o.nama) + ' ' + esc(labelHari(h)) + '"><span aria-hidden="true">+</span></button>' : '') ||
         (d.semua ? '<button class="off" type="button" data-cepat="' + h + '" data-uid="' + esc(o.id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Tambah shift ' + esc(o.nama) + ' ' + esc(labelHari(h)) + '"><span class="lb" aria-hidden="true">·</span><span class="plus" aria-hidden="true">+</span></button>' : '<span class="off">Libur</span>');
       return '<td class="' + (h === t ? 'today ' : '') + (kurang(h) ? 'kurang' : '') + '">' + (minta && !list.length ? minta : c) + '</td>';
     }).join('');
@@ -947,7 +980,7 @@ function gambarJadwal(d) {
     atas = '<div class="pj-atas"><div class="seg" role="group" aria-label="Tampilan jadwal"><button type="button" data-mode="minggu" aria-pressed="' + !jam + '">Minggu</button><button type="button" data-mode="jam" aria-pressed="' + (jam && !grafik) + '">Per jam</button><button type="button" data-mode="grafik" aria-pressed="' + grafik + '">Grafik minggu</button></div></div>' +
       (jam || !d.semua ? '' : '<div class="ringkas"><div><span>Shift terjadwal</span><b>' + d.jadwal.length + '</b></div><div><span>Orang bertugas</span><b>' + Object.keys(aktif).length + '</b></div>' +
       '<div><span>Total jam</span><b>' + jamTeks(menit).replace(' j', '') + ' j</b></div><div class="' + (nKurang ? 'kurang' : '') + '"><span>Hari kurang orang</span><b>' + nKurang + '</b></div></div>') +
-      '<div class="saring" role="group" aria-label="Saring shift"><span class="lbl">Tampilkan</span>' + PRESET.map(function (p) {
+      '<div class="saring' + (jam ? '' : ' mg') + '" role="group" aria-label="Saring shift"><span class="lbl">Tampilkan</span>' + PRESET.map(function (p) {
         return '<button type="button" class="fchip" data-f="' + p.j + '" aria-pressed="' + !JD.mati[p.j] + '"><i style="--c:var(--' + p.j + ')"></i>' + esc(p.t) + '</button>';
       }).join('') + (jam || !d.semua ? '' : '<label class="tandai"><input type="checkbox" id="jd-tandai"' + (JD.tandai ? ' checked' : '') + '> Tandai hari kurang dari ' + MIN_ORANG + ' orang</label>') + '</div>';
     var pj = ['foh', 'boh'].filter(function (b) { return TAMPILAN.pj[b]; }).map(function (b) { return '<span>' + b.toUpperCase() + ': <b>' + esc(TAMPILAN.pj[b].nama) + '</b></span>'; }).join('');
@@ -959,7 +992,7 @@ function gambarJadwal(d) {
     var cutiHari = (d.cuti || []).filter(function (x) { return x.tanggal === h; }).map(function (x) {
       return '<div class="dline"><span class="cutic' + (x.status === 'DISETUJUI' ? '' : ' minta') + '">' + esc(KODE_CUTI[x.jenis] || x.jenis) + (x.status === 'DISETUJUI' ? '' : '?') + '</span><span class="who">' + esc(banyak ? x.nama : (x.status === 'DISETUJUI' ? 'Disetujui' : 'Menunggu persetujuan')) + '</span></div>';
     }).join('');
-    var barisHp = function (s) { return '<div class="dline">' + blokShift(s, tag) + (banyak ? '<span class="who">' + esc(s.nama) + '</span>' : (s.catatan ? '<span class="muted">' + esc(s.catatan) + '</span>' : '')) + '</div>'; };
+    var barisHp = function (s) { return '<div class="dline">' + selMinggu(s, tag) + '<span class="who">' + (banyak ? esc(s.nama) : '') + (s.catatan ? '<small>' + esc(s.catatan) + '</small>' : '') + '</span></div>'; };
     var isi = cutiHari + (grupDari ? ['manager', 'foh', 'boh'].map(function (k) {
       var l = list.filter(function (s) { return grupDari({ kel: s.kelompok, bag: s.bagian }) === k; });
       return l.length ? '<div class="dgrp">' + (k === 'manager' ? 'Manager' : k.toUpperCase()) + '</div>' + l.map(barisHp).join('') : '';
@@ -968,8 +1001,8 @@ function gambarJadwal(d) {
     return '<div class="dcard' + (h === t ? ' today' : '') + '"><div class="dd"><span>' + HR[i] + '</span><b>' + dariYmd(h).getDate() + '</b></div><div>' + isi +
       (d.semua ? '<button class="tambah" type="button" data-tambah="' + h + '">+ Tambah shift</button>' : '') + '</div></div>';
   }).join('');
-  $('#jd-body').innerHTML = atas + '<div class="cal' + (banyak ? ' semua-hp' : '') + '"><table>' + head + '<tbody>' + body + '</tbody>' + kaki + '</table></div>' +
-    (banyak ? '<div class="days">' + hp + '</div>' : '') + legenda();
+  $('#jd-body').innerHTML = atas + '<div class="cal semua-hp"><table>' + head + '<tbody>' + body + '</tbody>' + kaki + '</table></div>' +
+    '<div class="days">' + hp + '</div>' + legenda(true);
 }
 
 // ---------- TUKAR SHIFT ----------
