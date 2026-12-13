@@ -1218,7 +1218,7 @@ function isiBagikan() {
   return { hari: d.hari, grup: grup, pj: pj, kosong: org.filter(function (o) { return !o.ada && o.kel !== 'owner'; }).map(function (o) { return o.nama; }),
     judul: FMT_PENDEK.format(dariYmd(d.dari)) + ' – ' + FMT_PENDEK.format(dariYmd(d.sampai)) + ' ' + d.sampai.slice(0, 4) };
 }
-function jamBagi(j) { return j.replace(':00', '').replace(':', '.'); }
+function jamBagi(j) { return j.replace(':00', '').replace(':', '.').replace(/^0(?=\d)/, ''); }   // 07:30 -> 7.30, 15:00 -> 15
 function teksBagikan() {
   var b = isiBagikan();
   return '*Jadwal shift ' + b.judul + '*' + (b.pj ? '\nPenanggung jawab: ' + b.pj : '') + b.hari.map(function (h, i) {
@@ -1251,6 +1251,12 @@ function gambarBagikan(logo) {
     t.split(' ').forEach(function (w) { if (k && c.measureText(k + ' ' + w).width > maks) { out.push(k); k = w; } else k = k ? k + ' ' + w : w; });
     return out.concat(k);
   };
+  // Satu ukuran huruf jam untuk seluruh gambar: kotak tidak berbeda-beda besarnya.
+  var UJ = 36; c.font = '700 36px ' + T;
+  b.grup.forEach(function (g) { g.org.forEach(function (o) { o.hari.forEach(function (l) { l.forEach(function (s) {
+    var w = c.measureText(jamBagi(s.mulai) + '–' + jamBagi(s.selesai)).width * UJ / 36;
+    while (w > K - 14 && UJ > 24) { UJ--; w = w * UJ / (UJ + 1); }
+  }); }); }); });
   var tinggi = function (o) { return Math.max.apply(null, o.hari.map(function (l) { return Math.max(1, l.length); })) * (TS + JR) + JR; };
   var kaki = [].concat(b.pj && TAMPILAN.grup === 'satu' ? pecah('Penanggung jawab: ' + b.pj, L - 2 * P) : [], b.grup.length && b.kosong.length ? pecah('Tidak ada shift minggu ini: ' + b.kosong.join(', '), L - 2 * P) : []);
   var Y0 = 150, KEP = 88, H = Y0 + KEP + (b.grup.length ? 0 : 120);
@@ -1284,6 +1290,7 @@ function gambarBagikan(logo) {
     }
     g.org.forEach(function (o) {
       var t = tinggi(o);
+      if (g.org.indexOf(o) % 2) { c.fillStyle = '#F6F0E6'; c.fillRect(0, y, L, t); }   // belang tipis: mata mudah mengikuti baris nama
       var sp = o.nama.indexOf(' ');
       c.font = '600 34px ' + T;
       if (sp > 0 && c.measureText(o.nama).width > NM - 14) {   // nama panjang: dua baris
@@ -1292,18 +1299,18 @@ function gambarBagikan(logo) {
       } else tulis(o.nama, P, y + t / 2, NM - 14, '600 #px ' + T, 34, INK);
       o.hari.forEach(function (l, i) {
         var x = P + NM + K * i, tx = x + K / 2;
-        if (!l.length) return;   // tidak bertugas: kotak dikosongkan
+        // Tidak bertugas: tulis "libur" pudar supaya jelas, bukan kotak kosong yang membingungkan. Alasan (cuti/sakit) tetap tidak ikut.
+        if (!l.length) { tulis('libur', tx, y + t / 2, K - 14, '500 #px ' + T, 24, '#A89F96', 'center'); return; }
         var ts = (t - JR) / l.length - JR;
         l.forEach(function (s, n) {
-          var j = jenisShift(s), p = PRESET.filter(function (q) { return q.j === j; })[0], yy = y + JR + n * (ts + JR), a = jamBagi(s.mulai), z = jamBagi(s.selesai);
+          var j = jenisShift(s), yy = y + JR + n * (ts + JR), a = jamBagi(s.mulai), z = jamBagi(s.selesai);
+          // Nama shift hanya kalau jamnya persis sama dengan shift itu dan namanya bermakna (bukan "Shift", "Shift_2"); selain itu lama kerja.
+          var p = PRESET.filter(function (q) { return q.m === s.mulai && q.s === s.selesai && !/^shift[\s_-]*\d*$/i.test(q.t); })[0];
+          var lama = lamaShift(s), ket = p ? p.t : String(Math.round(lama / 6) / 10).replace('.', ',') + ' jam';
           c.fillStyle = BG_WARNA[j] || BG_WARNA.s8; c.globalAlpha = 0.27; c.fillRect(x + 3, yy, K - 6, ts); c.globalAlpha = 1;
-          if ((a + z).indexOf('.') < 0) {
-            tulis(a + '–' + z, tx, yy + ts / 2 - 13, K - 14, '700 #px ' + T, 35, INK, 'center');
-            tulis(p ? p.t : '', tx, yy + ts / 2 + 21, K - 14, '500 #px ' + T, 25, INK, 'center');
-          } else {   // ada menitnya: dua baris supaya hurufnya tetap besar
-            tulis(a + ' –', tx, yy + ts / 2 - 17, K - 14, '700 #px ' + T, 32, INK, 'center');
-            tulis(z, tx, yy + ts / 2 + 19, K - 14, '700 #px ' + T, 32, INK, 'center');
-          }
+          // Satu format jam, satu baris, ukuran sama di semua kotak (mengecil sedikit bila ada menitnya).
+          tulis(a + '–' + z, tx, yy + ts / 2 - 13, K - 12, '700 #px ' + T, UJ, INK, 'center');
+          tulis(ket, tx, yy + ts / 2 + 21, K - 14, '500 #px ' + T, 24, INK, 'center');
         });
       });
       y += t; c.fillStyle = '#E2D9CA'; c.fillRect(0, y - 1, L, 2);
