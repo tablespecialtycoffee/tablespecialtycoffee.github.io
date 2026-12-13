@@ -1218,6 +1218,9 @@ function isiBagikan() {
   return { hari: d.hari, grup: grup, pj: pj, kosong: org.filter(function (o) { return !o.ada && o.kel !== 'owner'; }).map(function (o) { return o.nama; }),
     judul: FMT_PENDEK.format(dariYmd(d.dari)) + ' – ' + FMT_PENDEK.format(dariYmd(d.sampai)) + ' ' + d.sampai.slice(0, 4) };
 }
+// Warna kotak di gambar: dari jam mulai saja, supaya arti warnanya sama untuk semua orang.
+var WAKTU_BAGI = [['pagi', 'Mulai pagi (sebelum 11)'], ['siang', 'Mulai siang (11–15)'], ['malam', 'Mulai sore/malam (15 ke atas)']];
+function waktuMulai(s) { return s.mulai < '11:00' ? 'pagi' : s.mulai < '15:00' ? 'siang' : 'malam'; }
 function jamBagi(j) { return j.replace(':00', '').replace(':', '.').replace(/^0(?=\d)/, ''); }   // 07:30 -> 7.30, 15:00 -> 15
 function teksBagikan() {
   var b = isiBagikan();
@@ -1261,7 +1264,8 @@ function gambarBagikan(logo) {
   var kaki = [].concat(b.pj && TAMPILAN.grup === 'satu' ? pecah('Penanggung jawab: ' + b.pj, L - 2 * P) : [], b.grup.length && b.kosong.length ? pecah('Tidak ada shift minggu ini: ' + b.kosong.join(', '), L - 2 * P) : []);
   var Y0 = 150, KEP = 88, H = Y0 + KEP + (b.grup.length ? 0 : 120);
   b.grup.forEach(function (g) { H += g.t ? 58 : 0; g.org.forEach(function (o) { H += tinggi(o); }); });
-  H += 24 + kaki.length * 36 + 58;
+  var KET = b.grup.length ? 56 : 0;
+  H += 24 + KET + kaki.length * 36 + 58;
   cv.width = L; cv.height = H; c.textBaseline = 'middle';
   c.fillStyle = '#FFFDF8'; c.fillRect(0, 0, L, H);
   tulis('Jadwal shift', P, 48, 600, '600 #px ' + T, 30, SOFT);
@@ -1303,11 +1307,10 @@ function gambarBagikan(logo) {
         if (!l.length) { tulis('libur', tx, y + t / 2, K - 14, '500 #px ' + T, 24, '#A89F96', 'center'); return; }
         var ts = (t - JR) / l.length - JR;
         l.forEach(function (s, n) {
-          var j = jenisShift(s), yy = y + JR + n * (ts + JR), a = jamBagi(s.mulai), z = jamBagi(s.selesai);
-          // Nama shift hanya kalau jamnya persis sama dengan shift itu dan namanya bermakna (bukan "Shift", "Shift_2"); selain itu lama kerja.
-          var p = PRESET.filter(function (q) { return q.m === s.mulai && q.s === s.selesai && !/^shift[\s_-]*\d*$/i.test(q.t); })[0];
-          var lama = lamaShift(s), ket = p ? p.t : String(Math.round(lama / 6) / 10).replace('.', ',') + ' jam';
-          c.fillStyle = BG_WARNA[j] || BG_WARNA.s8; c.globalAlpha = 0.27; c.fillRect(x + 3, yy, K - 6, ts); c.globalAlpha = 1;
+          var yy = y + JR + n * (ts + JR), a = jamBagi(s.mulai), z = jamBagi(s.selesai);
+          // Satu aturan untuk semua kotak: bawah = lama kerja, warna = waktu mulai (lihat keterangan di bawah gambar).
+          var lama = lamaShift(s), ket = String(Math.round(lama / 6) / 10).replace('.', ',') + ' jam';
+          c.fillStyle = BG_WARNA[waktuMulai(s)]; c.globalAlpha = 0.27; c.fillRect(x + 3, yy, K - 6, ts); c.globalAlpha = 1;
           // Satu format jam, satu baris, ukuran sama di semua kotak (mengecil sedikit bila ada menitnya).
           tulis(a + '–' + z, tx, yy + ts / 2 - 13, K - 12, '700 #px ' + T, UJ, INK, 'center');
           tulis(ket, tx, yy + ts / 2 + 21, K - 14, '500 #px ' + T, 24, INK, 'center');
@@ -1317,6 +1320,15 @@ function gambarBagikan(logo) {
     });
   });
   y += 24;
+  if (KET) {   // keterangan warna: kotak kecil + arti, satu baris
+    var kx = P;
+    WAKTU_BAGI.forEach(function (w) {
+      c.fillStyle = BG_WARNA[w[0]]; c.globalAlpha = 0.27; c.fillRect(kx, y + 6, 30, 30); c.globalAlpha = 1;
+      c.font = '500 24px ' + T; tulis(w[1], kx + 40, y + 22, 300, '500 #px ' + T, 24, INK);
+      kx += 40 + Math.min(300, c.measureText(w[1]).width) + 32;
+    });
+    y += KET;
+  }
   kaki.forEach(function (k) { tulis(k, P, y + 16, L, '500 #px ' + T, 26, INK); y += 36; });
   var k = new Date();
   tulis('Dibuat ' + FMT_PENDEK.format(k) + ' pukul ' + String(k.getHours()).padStart(2, '0') + '.' + String(k.getMinutes()).padStart(2, '0'), P, y + 20, L, '500 #px ' + T, 24, SOFT);
