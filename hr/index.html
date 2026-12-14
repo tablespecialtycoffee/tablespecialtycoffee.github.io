@@ -444,6 +444,42 @@ td.c input{width:22px;height:22px;min-height:0;accent-color:var(--bean)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas,svg{max-width:100%}
 @media (max-width:700px){input,select,textarea{font-size:16px!important}}
+/* ---------- Kalender bulanan ---------- */
+.kl-ket{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;font-size:13px;color:var(--soft)}
+.kl-ket span{display:inline-flex;align-items:center;gap:6px}
+.kl-ket i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.kl-p{background:color-mix(in srgb,var(--pagi) 30%,transparent)} .kl-s{background:color-mix(in srgb,var(--siang) 30%,transparent)} .kl-m{background:color-mix(in srgb,var(--malam) 30%,transparent)}
+.kl-lb{background:color-mix(in srgb,var(--due) 22%,transparent);border:1px solid var(--due)} .kl-cb{background:color-mix(in srgb,var(--soon) 20%,transparent);border:1px solid var(--soon)}
+.kl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sheet)}
+.kl .hd{padding:8px 6px;font:600 12px/1 var(--text);text-transform:uppercase;letter-spacing:.05em;color:var(--soft);text-align:center;border-bottom:1px solid var(--line)}
+.kl .hr{min-height:118px;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px;min-width:0}
+.kl .hr:nth-child(7n){border-right:0}
+.kl .hr.luar{background:var(--paper)}
+.kl .hr.lb{background:color-mix(in srgb,var(--due) 7%,var(--sheet))} .kl .hr.cb{background:color-mix(in srgb,var(--soon) 8%,var(--sheet))}
+.kl .tg{font:700 15px/1 var(--display);display:flex;justify-content:space-between;align-items:center;gap:4px}
+.kl .hr.kini .tg b{background:var(--ink);color:var(--paper);border-radius:999px;min-width:26px;height:26px;display:inline-grid;place-items:center;padding:0 6px}
+.kl .hr.minggu .tg b,.kl .hr.lb .tg b{color:var(--due)} .kl .hr.kini.lb .tg b,.kl .hr.kini.minggu .tg b{color:var(--paper)}
+.kl .jml{font:500 11px/1 var(--text);color:var(--soft)}
+.kl .nm-lb{font-size:11.5px;line-height:1.25;font-weight:600;color:var(--due)} .kl .hr.cb .nm-lb{color:var(--soon)}
+.kl .sh{text-align:left;font-size:12px;line-height:1.25;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl .sh b{font-weight:600}
+.kl .sh.p{background:color-mix(in srgb,var(--pagi) 24%,transparent)} .kl .sh.s{background:color-mix(in srgb,var(--siang) 24%,transparent)} .kl .sh.m{background:color-mix(in srgb,var(--malam) 24%,transparent)}
+.kl .sh.kl-off{color:var(--soft);background:none;border:1px dashed var(--line)}
+/* HP: daftar per hari, lebih mudah dibaca daripada kotak kecil */
+@media (max-width:700px){
+  .kl{grid-template-columns:1fr;border-radius:12px}
+  .kl .hd,.kl .hr.luar{display:none}
+  .kl .hr{min-height:0;border-right:0;display:grid;grid-template-columns:72px 1fr;gap:4px 10px;padding:10px 12px}
+  .kl .hr{align-items:start}
+  .kl .tg{grid-row:1/-1;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:6px}
+  .kl .tg .jml{display:none}
+  .kl .hr>:not(.tg){grid-column:2}
+  .kl .tg small{font:500 12px/1 var(--text);color:var(--soft)}
+  .kl .sh{font-size:14px;white-space:normal}
+  .kl .nm-lb{font-size:13px}
+  .kl .kosong{color:var(--soft);font-size:13px}
+}
+@media (min-width:701px){.kl .tg small,.kl .kosong{display:none}}
 </style>
 <script src="https://tablespecialtycoffee.github.io/cepat.js?v=5"></script>
 </head>
@@ -459,6 +495,7 @@ img,video,canvas,svg{max-width:100%}
     <div class="tabs" role="tablist" aria-label="Menu orang &amp; shift">
       <button role="tab" data-tab="hariini" data-untuk="atur">Hari ini</button>
       <button role="tab" data-tab="jadwal">Jadwal</button>
+      <button role="tab" data-tab="kalender">Kalender</button>
       <button role="tab" data-tab="cuti">Cuti &amp; Off</button>
       <button role="tab" data-tab="tim" data-untuk="owner">Tim</button>
       <button role="tab" data-tab="izin" data-untuk="owner">Izin</button>
@@ -578,6 +615,18 @@ img,video,canvas,svg{max-width:100%}
 
   <!-- ABSENSI -->
   <!-- CUTI & OFF -->
+  <section id="tab-kalender" hidden>
+    <h1>Kalender</h1>
+    <p class="lede">Jadwal semua orang dalam satu bulan, dengan hari libur nasional dan cuti bersama.</p>
+    <div class="week">
+      <button class="icon-btn" id="kl-prev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <b id="kl-judul">–</b>
+      <button class="icon-btn" id="kl-next" aria-label="Bulan berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <button class="btn quiet sm" id="kl-kini">Bulan ini</button>
+    </div>
+    <div class="kl-ket" aria-hidden="true"><span><i class="kl-p"></i>Mulai pagi</span><span><i class="kl-s"></i>Mulai siang</span><span><i class="kl-m"></i>Mulai sore/malam</span><span><i class="kl-lb"></i>Libur nasional</span><span><i class="kl-cb"></i>Cuti bersama</span></div>
+    <div id="kl-body"><div class="empty">Memuat kalender…</div></div>
+  </section>
   <section id="tab-cuti" hidden>
     <h1>Cuti &amp; Off</h1>
     <p class="lede" id="ct-lede">Ajukan hari tidak masuk. Setelah disetujui, shift di hari itu otomatis dibatalkan.</p>
@@ -763,7 +812,7 @@ var LOAD = {};
 function show(tab) {
   if (!tabBoleh(tab)) tab = bolehAtur() ? 'hariini' : 'jadwal';
   $$('main > section').forEach(function (s) { s.hidden = s.id !== 'tab-' + tab; });
-  document.body.classList.toggle('lebar', tab === 'jadwal' || tab === 'hariini');
+  document.body.classList.toggle('lebar', tab === 'jadwal' || tab === 'hariini' || tab === 'kalender');
   $$('.tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === tab)); });
   var bar = $('.tabs'), on = $('.tabs [data-tab="' + tab + '"]');   // HP: tab aktif selalu terlihat
   bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
@@ -1495,6 +1544,44 @@ $('#jd-salin').onclick = function () {
 
 // ---------- TIM ----------
 var TIM = { akun: [], karyawan: [], fitur: [] };
+// ---------- Kalender bulanan: semua shift + libur nasional & cuti bersama (dari server, kalender publik Google) ----------
+var KL = { bulan: '' };
+var FMT_BULAN = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }), FMT_HR_PENDEK = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
+function waktuMulaiKl(s) { return s.mulai < '11:00' ? 'p' : s.mulai < '15:00' ? 's' : 'm'; }
+function jamKl(j) { return j.replace(':00', '').replace(':', '.').replace(/^0(?=\d)/, ''); }
+LOAD.kalender = function (bulan) {
+  KL.bulan = bulan || KL.bulan || hariIni().slice(0, 7);
+  var awal = KL.bulan + '-01', d = dariYmd(awal), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  $('#kl-judul').textContent = FMT_BULAN.format(d);
+  $('#kl-body').innerHTML = '<div class="empty">Memuat kalender…</div>';
+  var minta = KL.bulan;
+  return stok('getJadwal', { dari: awal, hari: n }).then(function (r) { if (minta === KL.bulan) gambarKalender(r, awal, n); })
+    .catch(function (e) { $('#kl-body').innerHTML = '<div class="empty err">' + esc(errText(e)) + '</div>'; });
+};
+function gambarKalender(r, awal, n) {
+  var kini = hariIni(), lead = (dariYmd(awal).getDay() + 6) % 7, html = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(function (h) { return '<div class="hd">' + h + '</div>'; }).join('');
+  for (var i = 0; i < lead; i++) html += '<div class="hr luar" aria-hidden="true"></div>';
+  for (var k = 0; k < n; k++) {
+    var t = geser(awal, k), dd = dariYmd(t);
+    var lb = (r.libur || []).filter(function (l) { return l.tanggal === t; });
+    var off = (r.cuti || []).filter(function (c) { return c.tanggal === t && c.status === 'DISETUJUI'; });
+    var sh = (r.jadwal || []).filter(function (s) { return s.tanggal === t && !off.some(function (c) { return c.user_id === s.user_id; }); });
+    var kelas = (t === kini ? ' kini' : '') + (dd.getDay() === 0 ? ' minggu' : '') + (lb.length ? (lb.some(function (l) { return !l.cuti_bersama; }) ? ' lb' : ' cb') : '');
+    html += '<div class="hr' + kelas + '"><div class="tg"><b>' + dd.getDate() + '</b><small>' + FMT_HR_PENDEK.format(dd) + '</small>' + (sh.length ? '<span class="jml">' + sh.length + ' shift</span>' : '') + '</div>' +
+      lb.map(function (l) { return '<div class="nm-lb">' + esc(l.nama) + '</div>'; }).join('') +
+      sh.map(function (s) { return '<div class="sh ' + waktuMulaiKl(s) + '" title="' + esc(s.nama + ' ' + s.mulai + '–' + s.selesai) + '"><b>' + esc(s.nama) + '</b> ' + jamKl(s.mulai) + '–' + jamKl(s.selesai) + '</div>'; }).join('') +
+      off.map(function (c) { return '<div class="sh kl-off"><b>' + esc(c.nama) + '</b> OFF</div>'; }).join('') +
+      (!sh.length && !off.length && !lb.length ? '<div class="kosong">Belum ada shift</div>' : '') + '</div>';
+  }
+  var sisa = (7 - (lead + n) % 7) % 7;
+  for (var j = 0; j < sisa; j++) html += '<div class="hr luar" aria-hidden="true"></div>';
+  $('#kl-body').innerHTML = '<div class="kl">' + html + '</div>';
+}
+function geserBulan(b, n) { var d = dariYmd(b + '-01'); d.setMonth(d.getMonth() + n); return ymd(d).slice(0, 7); }
+$('#kl-prev').onclick = function () { LOAD.kalender(geserBulan(KL.bulan, -1)); };
+$('#kl-next').onclick = function () { LOAD.kalender(geserBulan(KL.bulan, 1)); };
+$('#kl-kini').onclick = function () { LOAD.kalender(hariIni().slice(0, 7)); };
+
 LOAD.tim = function () {
   $('#tm-list').innerHTML = '<div class="empty">Memuat…</div>';
   return Promise.all([stok('getTim'), keu('listKaryawan').catch(function () { return null; }), stok('getIzin')]).then(function (r) {
